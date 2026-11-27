@@ -8,8 +8,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
       }
     }
   </script>
@@ -1320,6 +1320,15 @@
     </div>
 
     <div class="field-group">
+      <label for="selectHijriOffset">Koreksi Tanggal Hijriyah (Sidang Isbat Kemenag)</label>
+      <select id="selectHijriOffset">
+        <option value="-1">-1 Hari (Mundur 1 Hari)</option>
+        <option value="0" selected>0 Hari (Standar Ummul Qura)</option>
+        <option value="1">+1 Hari (Maju 1 Hari)</option>
+      </select>
+    </div>
+
+    <div class="field-group">
       <label for="inputAdzanMins">Durasi Timer Adzan — Semua Sholat (Menit)</label>
       <input type="number" id="inputAdzanMins" min="1" max="15" value="4" />
     </div>
@@ -2502,7 +2511,16 @@
     const selectKelurahan = document.getElementById('selectKelurahan');
     const selectMethod = document.getElementById('selectMethod');
     const selectIhtiyat = document.getElementById('selectIhtiyat');
+    const selectHijriOffset = document.getElementById('selectHijriOffset');
     const inputAdzanMins = document.getElementById('inputAdzanMins');
+
+    // Restore persisted Hijri day offset (Sidang Isbat Kemenag) across reboots
+    try {
+      const savedHijriOffset = localStorage.getItem('praytime_hijri_offset');
+      if (savedHijriOffset === '-1' || savedHijriOffset === '0' || savedHijriOffset === '1') {
+        selectHijriOffset.value = savedHijriOffset;
+      }
+    } catch (e) {}
     const inputIqomah15Mins = document.getElementById('inputIqomah15Mins');
     const inputIqomah10Mins = document.getElementById('inputIqomah10Mins');
     const selectSimPrayer = document.getElementById('selectSimPrayer');
@@ -2675,6 +2693,8 @@
 
       let hijriStr = 'Kalender Hijriyah';
       try {
+        const hijriOffsetDays = Number(selectHijriOffset.value) || 0;
+        const hijriTargetDate = new Date(now.getTime() + hijriOffsetDays * 86400000);
         hijriStr = new Intl.DateTimeFormat(
           'id-ID-u-ca-islamic-umalqura',
           {
@@ -2683,7 +2703,7 @@
             month: 'long',
             year: 'numeric'
           }
-        ).format(now);
+        ).format(hijriTargetDate);
       } catch (e) {}
       document.getElementById('hijriDateDisplay').innerHTML = `
         <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);">
@@ -2955,11 +2975,19 @@
       triggerSholatOverlay();
     });
 
+    selectHijriOffset.addEventListener('change', () => {
+      try {
+        localStorage.setItem('praytime_hijri_offset', selectHijriOffset.value);
+      } catch (e) {}
+      updateSignage();
+    });
+
     [
       inputMosqueName,
       selectKelurahan,
       selectMethod,
       selectIhtiyat,
+      selectHijriOffset,
       inputAdzanMins,
       inputIqomah15Mins,
       inputIqomah10Mins,
