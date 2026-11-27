@@ -3,15 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Digital Signage Jadwal Sholat — Duren Sawit, Jakarta Timur</title>
+  <title>Digital Signage 3D Jadwal Sholat — Masjid Nurul Iman Pondok Bambu</title>
   <script src="praytime.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
       --bg-deep: #04120e;
-      --bg-panel: rgba(9, 30, 24, 0.82);
-      --bg-panel-strong: rgba(6, 22, 18, 0.94);
-      --border-subtle: rgba(16, 185, 129, 0.24);
-      --border-gold: rgba(245, 158, 11, 0.65);
+      --bg-panel: rgba(7, 26, 21, 0.88);
+      --bg-panel-strong: rgba(5, 19, 15, 0.94);
+      --border-subtle: rgba(16, 185, 129, 0.28);
+      --border-gold: rgba(245, 158, 11, 0.68);
       --emerald: #10b981;
       --emerald-bright: #34d399;
       --gold: #f59e0b;
@@ -35,31 +43,64 @@
       background-color: var(--bg-deep);
       color: var(--text-main);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
     }
 
-    /* Ambient Islamic Geometric Background */
-    .signage-root {
-      position: relative;
+    /* ==================== 3D VIEWPORT LAYERS ==================== */
+    #webgl-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
       width: 100vw;
       height: 100vh;
-      display: grid;
-      grid-template-rows: auto 1fr auto auto;
-      gap: 1.2vh;
-      padding: 1.8vh 2vw 0 2vw;
-      background:
-        radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 82% 15%, rgba(245, 158, 11, 0.15) 0%, transparent 45%),
-        radial-gradient(circle at 50% 80%, rgba(6, 78, 59, 0.35) 0%, transparent 60%),
-        linear-gradient(180deg, #041510 0%, #072119 55%, #030f0b 100%);
+      overflow: hidden;
     }
 
-    /* Subtle geometric pattern overlay */
-    .signage-root::before {
+    #webgl-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #css3d-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* ==================== ZONE A: MAIN 3D SIGNAGE BOARD (1600x900) ==================== */
+    .board-zone-a {
+      width: 1600px;
+      height: 900px;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      gap: 14px;
+      padding: 20px 26px 0 26px;
+      border-radius: 22px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(16, 185, 129, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 82% 14%, rgba(245, 158, 11, 0.14) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(4, 20, 15, 0.92) 0%, rgba(6, 28, 22, 0.90) 55%, rgba(3, 14, 10, 0.94) 100%);
+      border: 2px solid rgba(245, 158, 11, 0.55);
+      box-shadow:
+        0 0 0 1px rgba(16, 185, 129, 0.25) inset,
+        0 24px 60px rgba(0, 0, 0, 0.55);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .board-zone-a::before {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
-      opacity: 0.06;
+      opacity: 0.055;
       background-image:
         radial-gradient(circle at center, #f59e0b 1.5px, transparent 1.5px),
         radial-gradient(circle at center, #10b981 1.5px, transparent 1.5px);
@@ -72,33 +113,33 @@
       position: relative;
       z-index: 2;
       display: grid;
-      grid-template-columns: 1.35fr 1fr 1fr;
+      grid-template-columns: 1.52fr 0.96fr 0.92fr;
       align-items: center;
-      gap: 1.5vw;
+      gap: 18px;
       background: var(--bg-panel);
       border: 1px solid var(--border-subtle);
       border-radius: 18px;
-      padding: 1.4vh 2vw;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      padding: 14px 22px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
     }
 
     .mosque-identity {
       display: flex;
       align-items: center;
-      gap: 1.2vw;
+      gap: 15px;
+      min-width: 0;
     }
 
     .mosque-icon {
-      width: clamp(52px, 4.4vw, 76px);
-      height: clamp(52px, 4.4vw, 76px);
+      width: 64px;
+      height: 64px;
       border-radius: 16px;
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(16, 185, 129, 0.22));
       border: 1px solid var(--border-gold);
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.2);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
     }
 
     .mosque-icon svg {
@@ -114,15 +155,26 @@
       flex-shrink: 0;
     }
 
+    .mosque-title {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 0.015em;
+      color: #ffffff;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
     .mosque-address {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      font-size: clamp(0.82rem, 1.05vw, 1.2rem);
+      flex-wrap: nowrap;
+      gap: 8px;
+      font-size: 14.5px;
       color: var(--emerald-bright);
       font-weight: 500;
-      margin-top: 0.3vh;
+      margin-top: 5px;
+      white-space: nowrap;
     }
 
     .addr-sep {
@@ -131,9 +183,9 @@
 
     .date-stack {
       text-align: center;
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
-      border-right: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 0 1.2vw;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0 18px;
     }
 
     .hijri-date,
@@ -141,29 +193,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-    }
-
-    .mosque-title {
-      font-size: clamp(1.35rem, 2.15vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      color: #ffffff;
-      line-height: 1.15;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      gap: 8px;
     }
 
     .hijri-date {
-      font-size: clamp(1.1rem, 1.55vw, 1.85rem);
+      font-size: 24px;
       font-weight: 700;
       color: var(--gold-light);
       letter-spacing: 0.02em;
     }
 
     .gregorian-date {
-      font-size: clamp(0.9rem, 1.15vw, 1.35rem);
+      font-size: 18px;
       color: var(--text-muted);
-      margin-top: 0.3vh;
+      margin-top: 4px;
       font-weight: 500;
     }
 
@@ -171,32 +214,32 @@
       display: flex;
       align-items: baseline;
       justify-content: flex-end;
-      gap: 0.6vw;
+      gap: 10px;
     }
 
     .digital-clock {
-      font-size: clamp(2.4rem, 4.1vw, 4.9rem);
+      font-size: 66px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       line-height: 1;
       color: #ffffff;
-      text-shadow: 0 0 28px rgba(16, 185, 129, 0.35);
+      text-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
     }
 
     .clock-seconds {
-      font-size: clamp(1.2rem, 2vw, 2.3rem);
+      font-size: 32px;
       color: var(--gold);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
     .clock-tz {
-      font-size: clamp(0.75rem, 0.95vw, 1.1rem);
-      background: rgba(16, 185, 129, 0.2);
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 15px;
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(16, 185, 129, 0.5);
       color: var(--emerald-bright);
-      padding: 0.25rem 0.55rem;
+      padding: 4px 10px;
       border-radius: 6px;
       font-weight: 700;
       align-self: center;
@@ -208,31 +251,30 @@
       z-index: 2;
       display: grid;
       grid-template-columns: 1.05fr 1.45fr;
-      gap: 1.5vw;
+      gap: 20px;
       min-height: 0;
     }
 
-    /* Left Panel: Next Prayer Countdown */
     .countdown-panel {
-      background: linear-gradient(155deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 24, 19, 0.9) 100%);
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.17) 0%, rgba(6, 24, 19, 0.92) 100%);
       border: 1px solid var(--border-gold);
       border-radius: 22px;
-      padding: 2.5vh 2.2vw;
+      padding: 24px 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
     }
 
     .countdown-panel::after {
       content: "";
       position: absolute;
-      width: 260px;
-      height: 260px;
-      right: -70px;
-      bottom: -70px;
+      width: 240px;
+      height: 240px;
+      right: -65px;
+      bottom: -65px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, transparent 70%);
       pointer-events: none;
@@ -241,13 +283,13 @@
     .panel-tag {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 8px;
       background: rgba(245, 158, 11, 0.18);
       border: 1px solid rgba(245, 158, 11, 0.55);
       color: var(--gold-light);
-      padding: 0.45rem 1rem;
+      padding: 7px 16px;
       border-radius: 999px;
-      font-size: clamp(0.8rem, 1.05vw, 1.15rem);
+      font-size: 15px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -273,7 +315,7 @@
     }
 
     .next-label {
-      font-size: clamp(1rem, 1.35vw, 1.5rem);
+      font-size: 19px;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.1em;
@@ -284,25 +326,25 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 1rem;
-      margin-top: 0.4vh;
+      gap: 14px;
+      margin-top: 6px;
     }
 
     .next-name-wrap {
       display: flex;
       align-items: center;
-      gap: 0.8vw;
+      gap: 12px;
     }
 
     .next-prayer-svg {
-      width: clamp(38px, 3.3vw, 58px);
-      height: clamp(38px, 3.3vw, 58px);
+      width: 52px;
+      height: 52px;
       flex-shrink: 0;
       filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.35));
     }
 
     .next-name {
-      font-size: clamp(2.4rem, 4vw, 4.6rem);
+      font-size: 62px;
       font-weight: 900;
       color: var(--gold-light);
       letter-spacing: 0.02em;
@@ -310,18 +352,18 @@
     }
 
     .next-target-time {
-      font-size: clamp(1.8rem, 2.9vw, 3.3rem);
+      font-size: 46px;
       font-weight: 800;
       color: var(--emerald-bright);
       font-variant-numeric: tabular-nums;
     }
 
     .countdown-timer {
-      margin-top: 1.6vh;
-      background: rgba(3, 12, 9, 0.72);
-      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin-top: 18px;
+      background: rgba(3, 12, 9, 0.78);
+      border: 1px solid rgba(16, 185, 129, 0.4);
       border-radius: 16px;
-      padding: 1.6vh 1.6vw;
+      padding: 16px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -330,8 +372,8 @@
     .countdown-caption {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      font-size: clamp(0.85rem, 1.1vw, 1.25rem);
+      gap: 8px;
+      font-size: 17px;
       color: var(--text-muted);
       font-weight: 600;
       text-transform: uppercase;
@@ -339,7 +381,7 @@
     }
 
     .countdown-digits {
-      font-size: clamp(2.1rem, 3.5vw, 4rem);
+      font-size: 54px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
@@ -350,10 +392,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: clamp(0.78rem, 0.95vw, 1.08rem);
+      font-size: 14px;
       color: var(--text-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
-      padding-top: 1.2vh;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 12px;
     }
 
     /* Right Panel: Inspirational Carousel & Mosque Info */
@@ -361,13 +403,13 @@
       background: var(--bg-panel);
       border: 1px solid var(--border-subtle);
       border-radius: 22px;
-      padding: 2.8vh 2.5vw;
+      padding: 24px 30px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
     }
 
     .info-header {
@@ -378,7 +420,7 @@
 
     .slide-dots {
       display: flex;
-      gap: 0.45rem;
+      gap: 7px;
     }
 
     .slide-dot {
@@ -396,29 +438,29 @@
 
     .quote-container {
       margin: auto 0;
-      padding: 1vh 0;
+      padding: 10px 0;
     }
 
     .quote-arabic {
-      font-size: clamp(1.45rem, 2.3vw, 2.75rem);
+      font-size: 36px;
       color: var(--gold-light);
       text-align: right;
-      line-height: 1.65;
-      margin-bottom: 1.4vh;
+      line-height: 1.6;
+      margin-bottom: 14px;
       font-family: "Traditional Arabic", "Amiri", "Scheherazade New", serif;
       direction: rtl;
     }
 
     .quote-translation {
-      font-size: clamp(1.1rem, 1.55vw, 1.85rem);
+      font-size: 24px;
       font-weight: 600;
       color: #ffffff;
       line-height: 1.45;
     }
 
     .quote-source {
-      margin-top: 1vh;
-      font-size: clamp(0.9rem, 1.15vw, 1.35rem);
+      margin-top: 10px;
+      font-size: 18px;
       color: var(--emerald-bright);
       font-weight: 700;
     }
@@ -426,27 +468,27 @@
     .info-cards-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 1vw;
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
-      padding-top: 1.6vh;
+      gap: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 16px;
     }
 
     .mini-stat {
-      background: rgba(4, 18, 14, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(4, 18, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 12px;
-      padding: 1vh 1vw;
+      padding: 11px 14px;
       display: flex;
       align-items: center;
-      gap: 0.75vw;
+      gap: 11px;
     }
 
     .mini-stat-icon {
-      width: clamp(32px, 2.4vw, 42px);
-      height: clamp(32px, 2.4vw, 42px);
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.32);
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
       display: grid;
       place-items: center;
       flex-shrink: 0;
@@ -459,17 +501,17 @@
     }
 
     .mini-stat-label {
-      font-size: clamp(0.72rem, 0.85vw, 0.95rem);
+      font-size: 12px;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
 
     .mini-stat-value {
-      font-size: clamp(0.95rem, 1.2vw, 1.4rem);
+      font-size: 17px;
       font-weight: 700;
       color: var(--gold-light);
-      margin-top: 0.2vh;
+      margin-top: 2px;
     }
 
     /* ==================== BOTTOM 7-PRAYER BAR ==================== */
@@ -478,30 +520,30 @@
       z-index: 2;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 1vw;
+      gap: 14px;
     }
 
     .prayer-tile {
       background: var(--bg-panel-strong);
       border: 1px solid var(--border-subtle);
       border-radius: 18px;
-      padding: 1.7vh 0.8vw;
+      padding: 16px 10px;
       text-align: center;
       position: relative;
-      transition: all 0.25s ease;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
     }
 
     .prayer-tile.is-next {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.26) 0%, rgba(16, 185, 129, 0.22) 100%);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(16, 185, 129, 0.24) 100%);
       border: 2px solid var(--gold);
-      transform: translateY(-0.6vh);
-      box-shadow: 0 14px 34px rgba(245, 158, 11, 0.28);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.28);
     }
 
     .prayer-tile.is-current {
       border-color: var(--emerald-bright);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.25) 0%, rgba(6, 22, 18, 0.95) 100%);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.26) 0%, rgba(6, 22, 18, 0.95) 100%);
     }
 
     .tile-badge {
@@ -511,9 +553,9 @@
       transform: translateX(-50%);
       background: var(--gold);
       color: #04120e;
-      font-size: clamp(0.65rem, 0.8vw, 0.9rem);
+      font-size: 12px;
       font-weight: 800;
-      padding: 0.15rem 0.65rem;
+      padding: 2px 10px;
       border-radius: 999px;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -528,12 +570,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
+      gap: 7px;
     }
 
     .tile-icon {
-      width: clamp(18px, 1.45vw, 26px);
-      height: clamp(18px, 1.45vw, 26px);
+      width: 22px;
+      height: 22px;
       color: var(--emerald-bright);
       flex-shrink: 0;
       display: inline-flex;
@@ -545,7 +587,7 @@
     }
 
     .tile-name {
-      font-size: clamp(1rem, 1.35vw, 1.55rem);
+      font-size: 20px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -561,33 +603,32 @@
     }
 
     .tile-time {
-      font-size: clamp(1.85rem, 2.95vw, 3.5rem);
+      font-size: 46px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
-      line-height: 1.15;
-      margin-top: 0.4vh;
+      line-height: 1.12;
+      margin-top: 4px;
     }
 
     .prayer-tile.is-next .tile-time {
-      color: #ffffff;
-      text-shadow: 0 0 20px rgba(245, 158, 11, 0.55);
+      text-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
     }
 
     .tile-arabic {
-      font-size: clamp(0.8rem, 1vw, 1.15rem);
-      color: rgba(255, 255, 255, 0.45);
-      margin-top: 0.2vh;
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.48);
+      margin-top: 2px;
     }
 
     /* ==================== RUNNING TEXT MARQUEE ==================== */
     .ticker-bar {
       position: relative;
       z-index: 2;
-      margin: 0 -2vw;
+      margin: 0 -26px;
       background: linear-gradient(90deg, #03100c 0%, #07261d 50%, #03100c 100%);
       border-top: 2px solid var(--gold);
-      height: 5.8vh;
+      height: 54px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -597,11 +638,11 @@
       background: var(--gold);
       color: #04120e;
       font-weight: 900;
-      font-size: clamp(0.85rem, 1.1vw, 1.25rem);
+      font-size: 17px;
       height: 100%;
       display: flex;
       align-items: center;
-      padding: 0 1.6vw;
+      padding: 0 24px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       z-index: 3;
@@ -619,7 +660,7 @@
     .ticker-content {
       display: inline-block;
       padding-left: 100%;
-      font-size: clamp(1rem, 1.35vw, 1.55rem);
+      font-size: 21px;
       font-weight: 600;
       color: #f8fafc;
       animation: marquee 38s linear infinite;
@@ -630,148 +671,257 @@
       100% { transform: translate3d(-100%, 0, 0); }
     }
 
-    /* ==================== ADZAN / IQOMAH / SHOLAT OVERLAY ==================== */
-    .state-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: radial-gradient(circle at center, #082f23 0%, #020c09 85%);
-      display: none;
+    /* ==================== ZONE B: MIHRAB ADZAN / IQOMAH MONOLITH (1360x860) ==================== */
+    .board-zone-b {
+      width: 1360px;
+      height: 860px;
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4vh 4vw;
+      padding: 46px 64px;
+      border-radius: 36px 36px 24px 24px;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.22) 0%, transparent 55%),
+        radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(6, 36, 27, 0.94) 0%, rgba(3, 15, 11, 0.96) 100%);
+      border: 3px solid rgba(245, 158, 11, 0.78);
+      box-shadow:
+        0 0 0 2px rgba(253, 230, 138, 0.2) inset,
+        0 30px 70px rgba(0, 0, 0, 0.65);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
-    .state-overlay.active {
-      display: flex;
+    .board-zone-b.mode-iqomah {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.24) 0%, transparent 55%),
+        radial-gradient(circle at 50% 80%, rgba(245, 158, 11, 0.16) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(5, 38, 30, 0.94) 0%, rgba(3, 14, 11, 0.96) 100%);
+      border-color: rgba(52, 211, 153, 0.8);
     }
 
-    .overlay-badge {
-      background: rgba(245, 158, 11, 0.2);
-      border: 2px solid var(--gold);
-      color: var(--gold-light);
-      font-size: clamp(1.1rem, 1.6vw, 1.9rem);
-      font-weight: 800;
-      padding: 0.5rem 1.6rem;
-      border-radius: 999px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-bottom: 2vh;
-    }
-
-    .overlay-title {
-      font-size: clamp(2.8rem, 5.5vw, 6.5rem);
-      font-weight: 900;
-      color: #ffffff;
-      line-height: 1.1;
-      text-shadow: 0 0 40px rgba(16, 185, 129, 0.45);
-    }
-
-    .overlay-visual {
-      margin-bottom: 1.5vh;
+    .mihrab-visual {
+      margin-bottom: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .overlay-hero-svg {
-      width: clamp(72px, 7vw, 120px);
-      height: clamp(72px, 7vw, 120px);
-      filter: drop-shadow(0 0 28px rgba(245, 158, 11, 0.4));
+    .mihrab-hero-svg {
+      width: 112px;
+      height: 112px;
+      filter: drop-shadow(0 0 24px rgba(245, 158, 11, 0.45));
+    }
+
+    .mihrab-badge {
+      background: rgba(245, 158, 11, 0.22);
+      border: 2px solid var(--gold);
+      color: var(--gold-light);
+      font-size: 26px;
+      font-weight: 800;
+      padding: 10px 30px;
+      border-radius: 999px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+
+    .board-zone-b.mode-iqomah .mihrab-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald-bright);
+      color: #a7f3d0;
+    }
+
+    .mihrab-title {
+      font-size: 72px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 36px rgba(16, 185, 129, 0.42);
+    }
+
+    .mihrab-timer {
+      font-size: 188px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-light);
+      margin: 18px 0 20px 0;
+      line-height: 0.98;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 48px rgba(245, 158, 11, 0.5);
+    }
+
+    .mihrab-sub {
+      font-size: 32px;
+      color: var(--emerald-bright);
+      max-width: 1120px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* ==================== ZONE C: SANCTUARY SHOLAT REMINDER ALCOVE (1380x840) ==================== */
+    .board-zone-c {
+      width: 1380px;
+      height: 840px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 44px 58px;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.14) 0%, transparent 58%),
+        linear-gradient(180deg, rgba(4, 24, 19, 0.94) 0%, rgba(2, 11, 8, 0.97) 100%);
+      border: 2px solid rgba(52, 211, 153, 0.55);
+      box-shadow:
+        0 0 0 1px rgba(245, 158, 11, 0.25) inset,
+        0 28px 65px rgba(0, 0, 0, 0.72);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .sanctuary-badge {
+      background: rgba(16, 185, 129, 0.16);
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      font-size: 25px;
+      font-weight: 800;
+      padding: 9px 28px;
+      border-radius: 999px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .sanctuary-title {
+      font-size: 64px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 28px rgba(16, 185, 129, 0.35);
     }
 
     .sholat-graphic-grid {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
-      gap: 2.5vw;
-      margin: 2.2vh 0;
-      flex-wrap: wrap;
+      gap: 42px;
+      margin: 34px 0 30px 0;
     }
 
     .sholat-graphic-card {
-      background: rgba(6, 28, 22, 0.85);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 22px;
-      padding: 2.4vh 2.4vw;
+      background: rgba(5, 25, 20, 0.88);
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      border-radius: 24px;
+      padding: 32px 44px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1.2vh;
-      min-width: clamp(220px, 22vw, 340px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      gap: 18px;
+      min-width: 440px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
     }
 
     .sholat-graphic-card svg {
-      width: clamp(74px, 6.8vw, 118px);
-      height: clamp(74px, 6.8vw, 118px);
+      width: 132px;
+      height: 132px;
     }
 
     .sholat-graphic-caption {
-      font-size: clamp(1rem, 1.35vw, 1.55rem);
+      font-size: 25px;
       font-weight: 800;
       color: var(--gold-light);
       letter-spacing: 0.05em;
       text-transform: uppercase;
     }
 
-    .overlay-timer {
-      font-size: clamp(4.5rem, 11vw, 13rem);
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-      color: var(--gold-light);
-      margin: 2vh 0;
-      line-height: 1;
-      text-shadow: 0 0 50px rgba(245, 158, 11, 0.45);
-    }
-
-    .overlay-sub {
-      font-size: clamp(1.3rem, 2.2vw, 2.6rem);
+    .sanctuary-sub {
+      font-size: 31px;
       color: var(--emerald-bright);
-      max-width: 80vw;
+      max-width: 1120px;
       font-weight: 600;
       line-height: 1.4;
     }
 
-    .overlay-close-btn {
-      margin-top: 4vh;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: var(--text-muted);
-      padding: 0.65rem 1.4rem;
-      border-radius: 10px;
-      font-size: 0.95rem;
+    .zone-close-btn {
+      pointer-events: auto;
+      margin-top: 32px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #cbd5e1;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-size: 19px;
+      font-weight: 600;
       cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
-    .overlay-close-btn:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
+    .zone-close-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--gold);
+      color: #ffffff;
     }
 
-    /* ==================== FLOATING CONTROLS & DRAWER ==================== */
+    /* ==================== 2D HUD: FLOATING CONTROLS & DRAWER ==================== */
+    .zone-pill-hud {
+      position: fixed;
+      top: 1.8vh;
+      left: 2vw;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(5, 20, 16, 0.72);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      color: var(--emerald-bright);
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      opacity: 0.55;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .zone-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
     .quick-actions {
       position: fixed;
-      bottom: 7.2vh;
+      bottom: 2.2vh;
       right: 2vw;
       z-index: 40;
       display: flex;
       gap: 0.5rem;
-      opacity: 0.18;
+      opacity: 0.48;
       transition: opacity 0.25s ease;
     }
 
-    .quick-actions:hover {
+    .quick-actions:hover,
+    .quick-actions.zone-active {
       opacity: 1;
     }
 
     .action-btn {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(7, 22, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: #fff;
-      padding: 0.55rem 0.9rem;
+      padding: 0.55rem 0.95rem;
       border-radius: 10px;
       font-size: 0.82rem;
       font-weight: 600;
@@ -779,11 +929,23 @@
       display: flex;
       align-items: center;
       gap: 0.4rem;
+      backdrop-filter: blur(8px);
     }
 
     .action-btn:hover {
       border-color: var(--emerald-bright);
       color: var(--emerald-bright);
+    }
+
+    .action-btn.return-main-btn {
+      display: none;
+      border-color: var(--gold);
+      color: var(--gold-light);
+      background: rgba(15, 34, 24, 0.94);
+    }
+
+    .action-btn.return-main-btn.visible {
+      display: flex;
     }
 
     .settings-drawer {
@@ -799,7 +961,7 @@
       overflow-y: auto;
       transform: translateX(100%);
       transition: transform 0.28s ease;
-      box-shadow: -15px 0 40px rgba(0, 0, 0, 0.7);
+      box-shadow: -15px 0 40px rgba(0, 0, 0, 0.72);
     }
 
     .settings-drawer.open {
@@ -844,6 +1006,7 @@
       border-radius: 8px;
       font-size: 0.88rem;
       font-family: inherit;
+      user-select: text;
     }
 
     .sim-grid {
@@ -867,184 +1030,226 @@
     .sim-btn:hover {
       background: rgba(16, 185, 129, 0.3);
     }
+
+    .sim-reset-btn {
+      width: 100%;
+      margin-top: 0.5rem;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold-light);
+      padding: 0.5rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sim-reset-btn:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
   </style>
 </head>
 <body>
-  <div class="signage-root">
-    <!-- ==================== TOP HEADER ==================== -->
-    <header class="top-bar">
-      <div class="mosque-identity">
-        <div class="mosque-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none">
-            <!-- Crescent Finial -->
-            <path d="M33.8 5.2A3.6 3.6 0 1 0 37.5 10a4.3 4.3 0 0 1-3.7-4.8Z" fill="#F59E0B"/>
-            <rect x="31" y="10" width="2" height="5" rx="1" fill="#FDE68A"/>
-            <!-- Main Dome -->
-            <path d="M32 14C22.5 18.8 17 25.2 17 33v2h30v-2c0-7.8-5.5-14.2-15-19Z" fill="url(#domeGrad)" stroke="#FDE68A" stroke-width="1.8"/>
-            <!-- Left & Right Minarets -->
-            <path d="M9 20l3-5 3 5v34H9V20Zm40 0l3-5 3 5v34h-6V20Z" fill="#064E3B" stroke="#34D399" stroke-width="1.6"/>
-            <line x1="12" y1="11" x2="12" y2="15" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
-            <line x1="52" y1="11" x2="52" y2="15" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
-            <!-- Main Sanctuary Body & Arches -->
-            <rect x="15" y="35" width="34" height="19" rx="2" fill="#065F46" stroke="#FDE68A" stroke-width="1.8"/>
-            <path d="M27 54v-9a5 5 0 0 1 10 0v9H27Z" fill="#F59E0B" fill-opacity="0.35" stroke="#FDE68A" stroke-width="1.6"/>
-            <path d="M19.5 54v-6a2.5 2.5 0 0 1 5 0v6h-5Zm20 0v-6a2.5 2.5 0 0 1 5 0v6h-5Z" fill="#042F2E" stroke="#34D399" stroke-width="1.3"/>
-            <line x1="5" y1="54" x2="59" y2="54" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
-            <defs>
-              <linearGradient id="domeGrad" x1="32" y1="14" x2="32" y2="35" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#F59E0B"/>
-                <stop offset="100%" stop-color="#059669"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div>
-          <div class="mosque-title" id="mosqueNameDisplay">MASJID NURUL IMAN PONDOK BAMBU</div>
-          <div class="mosque-address" id="mosqueAddressDisplay">
-            Kel. Pondok Bambu, Kec. Duren Sawit, Jakarta Timur • 087822110004
-          </div>
-        </div>
-      </div>
+  <!-- ==================== 3D RENDERER VIEWPORTS ==================== -->
+  <div id="webgl-stage" aria-hidden="true"></div>
+  <div id="css3d-stage"></div>
 
-      <div class="date-stack">
-        <div class="hijri-date" id="hijriDateDisplay">--</div>
-        <div class="gregorian-date" id="gregorianDateDisplay">--</div>
-      </div>
-
-      <div class="clock-panel">
-        <div class="digital-clock" id="clockHM">--:--</div>
-        <div class="clock-seconds" id="clockSec">--</div>
-        <div class="clock-tz">WIB</div>
-      </div>
-    </header>
-
-    <!-- ==================== CENTER STAGE ==================== -->
-    <main class="center-stage">
-      <!-- Left: Next Prayer & Live Countdown -->
-      <section class="countdown-panel">
-        <div class="panel-tag">
-          <span class="pulse-dot"></span>
-          <span id="statusBadgeText">WAKTU SHOLAT BERIKUTNYA</span>
-        </div>
-
-        <div class="next-prayer-box">
-          <div class="next-label">Menuju Waktu</div>
-          <div class="next-name-row">
-            <div class="next-name-wrap">
-              <span class="next-prayer-svg" id="nextPrayerIcon" aria-hidden="true"></span>
-              <div class="next-name" id="nextPrayerTitle">DZUHUR</div>
-            </div>
-            <div class="next-target-time" id="nextPrayerClock">11:42</div>
-          </div>
-
-          <div class="countdown-timer">
-            <div class="countdown-caption">
-              <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color: var(--emerald-bright);">
-                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/><path d="M12 2v3"/><path d="m19 5 1.5 1.5"/>
-              </svg>
-              <span>Hitung Mundur</span>
-            </div>
-            <div class="countdown-digits" id="countdownDigits">- 00:00:00</div>
-          </div>
-        </div>
-
-        <div class="method-footer">
-          <span id="calcMethodLabel">Standar: Kemenag RI (Subuh 20°, Isya 18°)</span>
-          <span id="ihtiyatLabel">Ihtiyat +2 Menit • Powered by PrayTime.js</span>
-        </div>
-      </section>
-
-      <!-- Right: Rotating Qur'an/Hadith Slides & Today's Highlights -->
-      <section class="info-panel">
-        <div class="info-header">
-          <div class="panel-tag" style="background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--emerald-bright);">
-            <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>
+  <!-- Hidden staging container whose 3 zone boards are mounted into Three.js CSS3DScene -->
+  <div id="css3d-templates" style="display:none;">
+    <!-- ==================== ZONE A: MAIN SIGNAGE BOARD ==================== -->
+    <div class="board-zone-a" id="zoneABoard">
+      <!-- TOP HEADER -->
+      <header class="top-bar">
+        <div class="mosque-identity">
+          <div class="mosque-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M33.8 5.2A3.6 3.6 0 1 0 37.5 10a4.3 4.3 0 0 1-3.7-4.8Z" fill="#F59E0B"/>
+              <rect x="31" y="10" width="2" height="5" rx="1" fill="#FDE68A"/>
+              <path d="M32 14C22.5 18.8 17 25.2 17 33v2h30v-2c0-7.8-5.5-14.2-15-19Z" fill="url(#domeGrad)" stroke="#FDE68A" stroke-width="1.8"/>
+              <path d="M9 20l3-5 3 5v34H9V20Zm40 0l3-5 3 5v34h-6V20Z" fill="#064E3B" stroke="#34D399" stroke-width="1.6"/>
+              <line x1="12" y1="11" x2="12" y2="15" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="52" y1="11" x2="52" y2="15" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
+              <rect x="15" y="35" width="34" height="19" rx="2" fill="#065F46" stroke="#FDE68A" stroke-width="1.8"/>
+              <path d="M27 54v-9a5 5 0 0 1 10 0v9H27Z" fill="#F59E0B" fill-opacity="0.35" stroke="#FDE68A" stroke-width="1.6"/>
+              <path d="M19.5 54v-6a2.5 2.5 0 0 1 5 0v6h-5Zm20 0v-6a2.5 2.5 0 0 1 5 0v6h-5Z" fill="#042F2E" stroke="#34D399" stroke-width="1.3"/>
+              <line x1="5" y1="54" x2="59" y2="54" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="domeGrad" x1="32" y1="14" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#F59E0B"/>
+                  <stop offset="100%" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
             </svg>
-            <span>MUTIARA HIKMAH &amp; INFORMASI</span>
           </div>
-          <div class="slide-dots" id="slideDots"></div>
-        </div>
-
-        <div class="quote-container">
-          <div class="quote-arabic" id="quoteArabic"></div>
-          <div class="quote-translation" id="quoteTranslation"></div>
-          <div class="quote-source" id="quoteSource"></div>
-        </div>
-
-        <div class="info-cards-row">
-          <div class="mini-stat">
-            <div class="mini-stat-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                <path d="M17 4v4M15 6h4" stroke="#FDE68A"/>
-              </svg>
-            </div>
-            <div>
-              <div class="mini-stat-label">Imsak Hari Ini</div>
-              <div class="mini-stat-value" id="statImsak">--:-- WIB</div>
-            </div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-                <circle cx="19" cy="5" r="1.2" fill="#FDE68A" stroke="none"/>
-                <circle cx="15" cy="2.5" r="0.9" fill="#FDE68A" stroke="none"/>
-              </svg>
-            </div>
-            <div>
-              <div class="mini-stat-label">Tengah Malam (Qiyamul Lail)</div>
-              <div class="mini-stat-value" id="statMidnight">--:-- WIB</div>
-            </div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" stroke="#FDE68A"/>
-              </svg>
-            </div>
-            <div>
-              <div class="mini-stat-label">Jeda Adzan &amp; Iqomah</div>
-              <div class="mini-stat-value" id="statIqomah">Adzan 4m • Iqomah 15m / 10m</div>
+          <div>
+            <div class="mosque-title" id="mosqueNameDisplay">MASJID NURUL IMAN PONDOK BAMBU</div>
+            <div class="mosque-address" id="mosqueAddressDisplay">
+              Kel. Pondok Bambu, Kec. Duren Sawit, Jakarta Timur • 087822110004
             </div>
           </div>
         </div>
-      </section>
-    </main>
 
-    <!-- ==================== BOTTOM 7-PRAYER BAR ==================== -->
-    <section class="prayer-strip" id="prayerStrip"></section>
+        <div class="date-stack">
+          <div class="hijri-date" id="hijriDateDisplay">--</div>
+          <div class="gregorian-date" id="gregorianDateDisplay">--</div>
+        </div>
 
-    <!-- ==================== RUNNING TEXT TICKER ==================== -->
-    <footer class="ticker-bar">
-      <div class="ticker-label">
-        <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.45rem;">
-          <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
-        </svg>
-        <span>PENGUMUMAN</span>
-      </div>
-      <div class="ticker-track">
-        <div class="ticker-content" id="tickerText"></div>
-      </div>
-    </footer>
-  </div>
+        <div class="clock-panel">
+          <div class="digital-clock" id="clockHM">--:--</div>
+          <div class="clock-seconds" id="clockSec">--</div>
+          <div class="clock-tz">WIB</div>
+        </div>
+      </header>
 
-  <!-- ==================== ADZAN / IQOMAH / SHOLAT OVERLAY ==================== -->
-  <div class="state-overlay" id="stateOverlay">
-    <div class="overlay-visual" id="overlayVisual" aria-hidden="true"></div>
-    <div class="overlay-badge" id="overlayBadge">WAKTU ADZAN</div>
-    <div class="overlay-title" id="overlayTitle">SAATNYA ADZAN DZUHUR</div>
-    <div class="overlay-timer" id="overlayTimer">04:00</div>
-    <div class="overlay-sub" id="overlaySub">
-      Harap tenang dan menjawab seruan Adzan • Bersiap melaksanakan Sholat Berjamaah
+      <!-- CENTER STAGE -->
+      <main class="center-stage">
+        <section class="countdown-panel">
+          <div class="panel-tag">
+            <span class="pulse-dot"></span>
+            <span id="statusBadgeText">WAKTU SHOLAT BERIKUTNYA</span>
+          </div>
+
+          <div class="next-prayer-box">
+            <div class="next-label">Menuju Waktu</div>
+            <div class="next-name-row">
+              <div class="next-name-wrap">
+                <span class="next-prayer-svg" id="nextPrayerIcon" aria-hidden="true"></span>
+                <div class="next-name" id="nextPrayerTitle">DZUHUR</div>
+              </div>
+              <div class="next-target-time" id="nextPrayerClock">11:42</div>
+            </div>
+
+            <div class="countdown-timer">
+              <div class="countdown-caption">
+                <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color: var(--emerald-bright);">
+                  <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/><path d="M12 2v3"/><path d="m19 5 1.5 1.5"/>
+                </svg>
+                <span>Hitung Mundur</span>
+              </div>
+              <div class="countdown-digits" id="countdownDigits">- 00:00:00</div>
+            </div>
+          </div>
+
+          <div class="method-footer">
+            <span id="calcMethodLabel">Standar: Kemenag RI (Subuh 20°, Isya 18°)</span>
+            <span id="ihtiyatLabel">Ihtiyat +2 Menit • Powered by PrayTime.js</span>
+          </div>
+        </section>
+
+        <section class="info-panel">
+          <div class="info-header">
+            <div class="panel-tag" style="background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--emerald-bright);">
+              <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>
+              </svg>
+              <span>MUTIARA HIKMAH &amp; INFORMASI</span>
+            </div>
+            <div class="slide-dots" id="slideDots"></div>
+          </div>
+
+          <div class="quote-container">
+            <div class="quote-arabic" id="quoteArabic"></div>
+            <div class="quote-translation" id="quoteTranslation"></div>
+            <div class="quote-source" id="quoteSource"></div>
+          </div>
+
+          <div class="info-cards-row">
+            <div class="mini-stat">
+              <div class="mini-stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  <path d="M17 4v4M15 6h4" stroke="#FDE68A"/>
+                </svg>
+              </div>
+              <div>
+                <div class="mini-stat-label">Imsak Hari Ini</div>
+                <div class="mini-stat-value" id="statImsak">--:-- WIB</div>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                  <circle cx="19" cy="5" r="1.2" fill="#FDE68A" stroke="none"/>
+                  <circle cx="15" cy="2.5" r="0.9" fill="#FDE68A" stroke="none"/>
+                </svg>
+              </div>
+              <div>
+                <div class="mini-stat-label">Tengah Malam (Qiyamul Lail)</div>
+                <div class="mini-stat-value" id="statMidnight">--:-- WIB</div>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" stroke="#FDE68A"/>
+                </svg>
+              </div>
+              <div>
+                <div class="mini-stat-label">Jeda Adzan &amp; Iqomah</div>
+                <div class="mini-stat-value" id="statIqomah">Adzan 4m • Iqomah 15m / 10m</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- BOTTOM 7-PRAYER BAR -->
+      <section class="prayer-strip" id="prayerStrip"></section>
+
+      <!-- RUNNING TEXT TICKER -->
+      <footer class="ticker-bar">
+        <div class="ticker-label">
+          <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+            <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+          </svg>
+          <span>PENGUMUMAN</span>
+        </div>
+        <div class="ticker-track">
+          <div class="ticker-content" id="tickerText"></div>
+        </div>
+      </footer>
     </div>
-    <button class="overlay-close-btn" id="closeOverlayBtn">Kembali ke Layar Utama (Esc)</button>
+
+    <!-- ==================== ZONE B: MIHRAB ADZAN / IQOMAH MONOLITH ==================== -->
+    <div class="board-zone-b" id="zoneBBoard">
+      <div class="mihrab-visual" id="mihrabVisual" aria-hidden="true"></div>
+      <div class="mihrab-badge" id="mihrabBadge">WAKTU ADZAN</div>
+      <div class="mihrab-title" id="mihrabTitle">SAATNYA ADZAN DZUHUR</div>
+      <div class="mihrab-timer" id="mihrabTimer">04:00</div>
+      <div class="mihrab-sub" id="mihrabSub">
+        Harap tenang dan menjawab seruan Adzan • Bersiap melaksanakan Sholat Berjamaah
+      </div>
+      <button class="zone-close-btn" id="zoneBCloseBtn">Kembali ke Layar Utama (Esc)</button>
+    </div>
+
+    <!-- ==================== ZONE C: SANCTUARY SHOLAT REMINDER ALCOVE ==================== -->
+    <div class="board-zone-c" id="zoneCBoard">
+      <div class="sanctuary-badge" id="sanctuaryBadge">SHOLAT BERJAMAAH</div>
+      <div class="sanctuary-title" id="sanctuaryTitle">LURUSKAN DAN RAPATKAN SHAF</div>
+      <div class="sholat-graphic-grid" id="sanctuaryCards"></div>
+      <div class="sanctuary-sub" id="sanctuarySub">
+        Mohon Nonaktifkan atau Silent Telepon Genggam Anda
+      </div>
+      <button class="zone-close-btn" id="zoneCCloseBtn">Kembali ke Layar Utama (Esc)</button>
+    </div>
   </div>
 
-  <!-- ==================== FLOATING CONTROLS ==================== -->
-  <div class="quick-actions">
+  <!-- ==================== 2D HUD: SUBTLE ZONE INDICATOR ==================== -->
+  <div class="zone-pill-hud" id="zonePillHud" aria-live="polite">
+    <span class="zone-pill-dot"></span>
+    <span id="zonePillText">PAVILION UTAMA • MALAM</span>
+  </div>
+
+  <!-- ==================== 2D HUD: FLOATING CONTROLS ==================== -->
+  <div class="quick-actions" id="quickActionsBar">
+    <button class="action-btn return-main-btn" id="hudReturnMainBtn" title="Kembali ke Layar Utama (Esc)">
+      <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+      </svg>
+      <span>Layar Utama (Esc)</span>
+    </button>
     <button class="action-btn" id="fullscreenBtn" title="Layar Penuh (F)">
       <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -1059,7 +1264,7 @@
     </button>
   </div>
 
-  <!-- ==================== SETTINGS DRAWER ==================== -->
+  <!-- ==================== 2D HUD: SETTINGS DRAWER ==================== -->
   <aside class="settings-drawer" id="settingsDrawer">
     <div class="drawer-header">
       <div class="drawer-title" style="display: flex; align-items: center; gap: 0.45rem;">
@@ -1131,11 +1336,11 @@
 
     <div class="field-group">
       <label for="inputTicker">Teks Berjalan (Running Text)</label>
-      <textarea id="inputTicker" rows="3">Selamat datang di Masjid Nurul Iman Pondok Bambe, Jakarta Timur • Mohon menonaktifkan atau mengaktifkan mode hening (silent) telepon genggam saat berada di ruang sholat • Luruskan dan rapatkan shaf sebagai kesempurnaan sholat berjamaah • Jagalah kebersihan dan ketertiban lingkungan masjid.</textarea>
+      <textarea id="inputTicker" rows="3">Selamat datang di Masjid Nurul Iman Pondok Bambu, Jakarta Timur • Mohon menonaktifkan atau mengaktifkan mode hening (silent) telepon genggam saat berada di ruang sholat • Luruskan dan rapatkan shaf sebagai kesempurnaan sholat berjamaah • Jagalah kebersihan dan ketertiban lingkungan masjid.</textarea>
     </div>
 
     <div class="field-group">
-      <label for="selectSimPrayer">Simulasi Layar TV (Testing Mode)</label>
+      <label for="selectSimPrayer">Simulasi Kamera 3D &amp; Layar TV (Testing Mode)</label>
       <select id="selectSimPrayer" style="margin-bottom: 0.45rem;">
         <option value="auto">Otomatis (Ikuti Sholat Berikutnya)</option>
         <option value="fajr">Subuh (Adzan 4m → Iqomah 15m)</option>
@@ -1158,16 +1363,1027 @@
           <span>Mode Sholat</span>
         </button>
       </div>
+      <button class="sim-reset-btn" id="simMainBtn">Kembali ke Pavilion Utama (Zone A)</button>
     </div>
   </aside>
 
-  <script>
-    // Initialize PrayTime v3.2
+  <script type="module">
+    import * as THREE from 'three';
+    import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+    // =========================================================================
+    // 1. THREE.JS 3D MOSQUE PAVILION SCENE & CAMERA CHOREOGRAPHY
+    // =========================================================================
+    const webglContainer = document.getElementById('webgl-stage');
+    const css3dContainer = document.getElementById('css3d-stage');
+
+    const scene = new THREE.Scene();
+    const cssScene = new THREE.Scene();
+
+    const CAMERA_FOV = 42;
+    const camera = new THREE.PerspectiveCamera(
+      CAMERA_FOV,
+      window.innerWidth / window.innerHeight,
+      0.5,
+      160
+    );
+
+    // Hardware-safe WebGLRenderer (integrated GPU friendly for 24/7 signage)
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'default',
+      alpha: false
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    webglContainer.appendChild(renderer.domElement);
+
+    const cssRenderer = new CSS3DRenderer();
+    cssRenderer.setSize(window.innerWidth, window.innerHeight);
+    cssRenderer.domElement.style.position = 'absolute';
+    cssRenderer.domElement.style.top = '0';
+    cssRenderer.domElement.style.left = '0';
+    cssRenderer.domElement.style.pointerEvents = 'none';
+    css3dContainer.appendChild(cssRenderer.domElement);
+
+    // Atmosphere palettes per prayer time window
+    const WINDOW_THEMES = {
+      fajr: {
+        label: 'FAJAR',
+        bg: 0x071821,
+        fog: 0x071821,
+        skyTop: 0x091628,
+        skyHorizon: 0x1e4d4f,
+        hemiSky: 0x67b7c4,
+        hemiGround: 0x061d17,
+        hemiInt: 0.72,
+        dirColor: 0xfbd38d,
+        dirInt: 0.92,
+        dirPos: [-18, 22, 14],
+        starOpacity: 0.65,
+        moonOpacity: 0.85
+      },
+      dhuhr: {
+        label: 'SIANG',
+        bg: 0x062520,
+        fog: 0x062520,
+        skyTop: 0x0b3c3c,
+        skyHorizon: 0x165e4d,
+        hemiSky: 0x8de4d2,
+        hemiGround: 0x08271e,
+        hemiInt: 0.98,
+        dirColor: 0xfff5dc,
+        dirInt: 1.22,
+        dirPos: [8, 34, 16],
+        starOpacity: 0.08,
+        moonOpacity: 0.15
+      },
+      asr: {
+        label: 'SORE',
+        bg: 0x0a1f19,
+        fog: 0x0a1f19,
+        skyTop: 0x0c2b27,
+        skyHorizon: 0x4b4222,
+        hemiSky: 0xf6c978,
+        hemiGround: 0x062018,
+        hemiInt: 0.84,
+        dirColor: 0xfbbf24,
+        dirInt: 1.08,
+        dirPos: [20, 24, 15],
+        starOpacity: 0.22,
+        moonOpacity: 0.35
+      },
+      maghrib: {
+        label: 'SENJA',
+        bg: 0x091716,
+        fog: 0x091716,
+        skyTop: 0x10182a,
+        skyHorizon: 0x5c341d,
+        hemiSky: 0xf59e0b,
+        hemiGround: 0x051813,
+        hemiInt: 0.68,
+        dirColor: 0xf97316,
+        dirInt: 0.95,
+        dirPos: [22, 16, 10],
+        starOpacity: 0.6,
+        moonOpacity: 0.78
+      },
+      isha: {
+        label: 'MALAM',
+        bg: 0x041410,
+        fog: 0x041410,
+        skyTop: 0x04111a,
+        skyHorizon: 0x0c3c2f,
+        hemiSky: 0x34d399,
+        hemiGround: 0x051b15,
+        hemiInt: 0.85,
+        dirColor: 0xfde68a,
+        dirInt: 1.05,
+        dirPos: [-12, 26, 18],
+        starOpacity: 0.95,
+        moonOpacity: 1.0
+      }
+    };
+
+    let activePrayerWindow = 'isha';
+    const currentBgColor = new THREE.Color(WINDOW_THEMES.isha.bg);
+    const currentFogColor = new THREE.Color(WINDOW_THEMES.isha.fog);
+    scene.background = currentBgColor.clone();
+    scene.fog = new THREE.FogExp2(currentFogColor.getHex(), 0.0115);
+
+    // Lightweight Lights (1 shadow-casting directional + 1 hemisphere + 3 non-shadow point lights)
+    const hemiLight = new THREE.HemisphereLight(0x2dd4bf, 0x03110d, 0.58);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfde68a, 0.8);
+    dirLight.position.set(-12, 26, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 75;
+    const shadowExtent = 32;
+    dirLight.shadow.camera.left = -shadowExtent;
+    dirLight.shadow.camera.right = shadowExtent;
+    dirLight.shadow.camera.top = shadowExtent;
+    dirLight.shadow.camera.bottom = -shadowExtent;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const zoneALight = new THREE.PointLight(0xf59e0b, 18, 34, 1.5);
+    zoneALight.position.set(0, 10.5, -9.5);
+    scene.add(zoneALight);
+
+    const zoneBLight = new THREE.PointLight(0xf59e0b, 16, 30, 1.4);
+    zoneBLight.position.set(17.5, 9.8, 2.0);
+    scene.add(zoneBLight);
+
+    const zoneCLight = new THREE.PointLight(0x34d399, 10, 28, 1.5);
+    zoneCLight.position.set(-17.5, 9.6, 2.0);
+    scene.add(zoneCLight);
+
+    // Procedural lightweight textures (created once at boot — zero external files)
+    function createIslamicTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#062019';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subtle stone checkerboard
+      ctx.fillStyle = '#07271f';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillRect(256, 256, 256, 256);
+
+      // Geometric octagram inlays
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.24)';
+      ctx.lineWidth = 3;
+      const drawStar = (cx, cy, r) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        for (let rot = 0; rot < 2; rot++) {
+          ctx.beginPath();
+          ctx.rect(-r, -r, r * 2, r * 2);
+          ctx.stroke();
+          ctx.rotate(Math.PI / 4);
+        }
+        ctx.restore();
+      };
+      drawStar(128, 128, 46);
+      drawStar(384, 128, 46);
+      drawStar(128, 384, 46);
+      drawStar(384, 384, 46);
+
+      // Grout lines
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 508, 508);
+      ctx.beginPath();
+      ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+      ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 14);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGlowSpriteTexture(innerColor, midColor) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.35, midColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const tileTexture = createIslamicTileTexture();
+    const goldGlowTex = createGlowSpriteTexture('rgba(254, 243, 199, 0.92)', 'rgba(245, 158, 11, 0.34)');
+    const emeraldGlowTex = createGlowSpriteTexture('rgba(167, 243, 208, 0.85)', 'rgba(16, 185, 129, 0.28)');
+
+    // Shared Low-Poly Matte Architectural Materials
+    const matStoneDeep = new THREE.MeshStandardMaterial({
+      color: 0x082d23,
+      emissive: 0x02120d,
+      emissiveIntensity: 0.6,
+      roughness: 0.8,
+      metalness: 0.1,
+      flatShading: true
+    });
+    const matStoneMid = new THREE.MeshStandardMaterial({
+      color: 0x0e4738,
+      emissive: 0x031c15,
+      emissiveIntensity: 0.55,
+      roughness: 0.72,
+      metalness: 0.14,
+      flatShading: true
+    });
+    const matStoneAccent = new THREE.MeshLambertMaterial({
+      color: 0x125a46,
+      flatShading: true
+    });
+    const matGold = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0x5c3603,
+      emissiveIntensity: 0.45,
+      roughness: 0.34,
+      metalness: 0.7,
+      flatShading: true
+    });
+    const matGoldBright = new THREE.MeshBasicMaterial({
+      color: 0xfde68a
+    });
+    const matEmeraldGlow = new THREE.MeshBasicMaterial({
+      color: 0x34d399
+    });
+    const matFloor = new THREE.MeshLambertMaterial({
+      map: tileTexture
+    });
+    const matWater = new THREE.MeshStandardMaterial({
+      color: 0x0b5949,
+      emissive: 0x06352c,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+      metalness: 0.35,
+      flatShading: true
+    });
+
+    // ==================== SKY DOME, CRESCENT MOON & STARS ====================
+    const skyGeo = new THREE.SphereGeometry(95, 24, 14);
+    const skyPos = skyGeo.attributes.position;
+    const skyColors = new Float32Array(skyPos.count * 3);
+    skyGeo.setAttribute('color', new THREE.BufferAttribute(skyColors, 3));
+    const skyMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.BackSide,
+      fog: false
+    });
+    const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyDome);
+
+    const skyTopCol = new THREE.Color(WINDOW_THEMES.isha.skyTop);
+    const skyHorizonCol = new THREE.Color(WINDOW_THEMES.isha.skyHorizon);
+    const tmpSkyColor = new THREE.Color();
+
+    function updateSkyVertexColors(topCol, horCol) {
+      const colAttr = skyGeo.attributes.color;
+      for (let i = 0; i < skyPos.count; i++) {
+        const y = skyPos.getY(i);
+        const t = THREE.MathUtils.clamp((y + 10) / 85, 0, 1);
+        tmpSkyColor.copy(horCol).lerp(topCol, Math.pow(t, 0.75));
+        colAttr.setXYZ(i, tmpSkyColor.r, tmpSkyColor.g, tmpSkyColor.b);
+      }
+      colAttr.needsUpdate = true;
+    }
+    updateSkyVertexColors(skyTopCol, skyHorizonCol);
+
+    // Subtle Starfield
+    const starCount = 180;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.42;
+      const r = 78 + Math.random() * 8;
+      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = Math.max(10, r * Math.cos(phi));
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xfef3c7,
+      size: 0.65,
+      transparent: true,
+      opacity: 0.9,
+      fog: false,
+      depthWrite: false
+    });
+    const starsMesh = new THREE.Points(starGeo, starMat);
+    scene.add(starsMesh);
+
+    // Crescent Moon in upper sky
+    const moonGroup = new THREE.Group();
+    const moonShape = new THREE.Shape();
+    moonShape.absarc(0, 0, 2.2, 0.35, Math.PI * 2 - 0.35, false);
+    moonShape.absarc(0.95, 0.2, 1.85, Math.PI * 2 - 0.55, 0.55, true);
+    const moonGeo = new THREE.ShapeGeometry(moonShape, 16);
+    const moonMat = new THREE.MeshBasicMaterial({
+      color: 0xfde68a,
+      transparent: true,
+      opacity: 0.95,
+      fog: false,
+      side: THREE.DoubleSide
+    });
+    const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+    moonGroup.add(moonMesh);
+    const moonGlowMat = new THREE.SpriteMaterial({
+      map: goldGlowTex,
+      transparent: true,
+      opacity: 0.38,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false
+    });
+    const moonHalo = new THREE.Sprite(moonGlowMat);
+    moonHalo.scale.set(11, 11, 1);
+    moonGroup.add(moonHalo);
+    moonGroup.position.set(16, 26, -42);
+    moonGroup.lookAt(0, 6, 0);
+    scene.add(moonGroup);
+
+    // ==================== ARCHITECTURAL HELPERS ====================
+    function createColumn(x, z, height = 12.2, radius = 0.58) {
+      const g = new THREE.Group();
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.45, radius * 1.6, 0.7, 8), matStoneDeep);
+      plinth.position.y = 0.35;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      g.add(plinth);
+
+      const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.2, radius * 1.35, 0.25, 8), matGold);
+      baseRing.position.y = 0.82;
+      g.add(baseRing);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius, height - 2.1, 8), matStoneMid);
+      shaft.position.y = 0.95 + (height - 2.1) / 2;
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      g.add(shaft);
+
+      const capRing = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.35, radius * 0.96, 0.55, 8), matGold);
+      capRing.position.y = height - 0.9;
+      g.add(capRing);
+
+      const abacus = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.8, 0.55, radius * 2.8), matStoneDeep);
+      abacus.position.y = height - 0.32;
+      abacus.castShadow = true;
+      g.add(abacus);
+
+      g.position.set(x, 0, z);
+      return g;
+    }
+
+    function createPointedArchFrame(innerW, innerH, depth, archRise, frameThickness, goldTrim = true) {
+      const g = new THREE.Group();
+      const outerW = innerW + frameThickness * 2;
+      const outerH = innerH + frameThickness + archRise;
+
+      // Outer backing monolith
+      const backing = new THREE.Mesh(
+        new THREE.BoxGeometry(outerW, innerH + frameThickness * 1.6, depth),
+        matStoneDeep
+      );
+      backing.position.set(0, 0, -depth * 0.5 - 0.08);
+      backing.receiveShadow = true;
+      backing.castShadow = true;
+      g.add(backing);
+
+      // Side jamb pilasters
+      const jambGeo = new THREE.BoxGeometry(frameThickness * 0.85, innerH + frameThickness * 1.2, depth * 0.72);
+      const leftJamb = new THREE.Mesh(jambGeo, matStoneMid);
+      leftJamb.position.set(-(innerW / 2 + frameThickness * 0.48), 0, -depth * 0.15);
+      leftJamb.castShadow = true;
+      g.add(leftJamb);
+
+      const rightJamb = leftJamb.clone();
+      rightJamb.position.x = -leftJamb.position.x;
+      g.add(rightJamb);
+
+      // Top pediment / pointed Islamic crest
+      const crestShape = new THREE.Shape();
+      const hw = outerW * 0.5;
+      crestShape.moveTo(-hw, 0);
+      crestShape.lineTo(hw, 0);
+      crestShape.lineTo(hw * 0.88, archRise * 0.42);
+      crestShape.quadraticCurveTo(hw * 0.35, archRise * 0.72, 0, archRise);
+      crestShape.quadraticCurveTo(-hw * 0.35, archRise * 0.72, -hw * 0.88, archRise * 0.42);
+      crestShape.closePath();
+
+      const crestGeo = new THREE.ExtrudeGeometry(crestShape, {
+        depth: depth * 0.7,
+        bevelEnabled: true,
+        bevelThickness: 0.1,
+        bevelSize: 0.1,
+        bevelSegments: 1
+      });
+      const crestMesh = new THREE.Mesh(crestGeo, matStoneMid);
+      crestMesh.position.set(0, innerH / 2 + frameThickness * 0.55, -depth * 0.65);
+      crestMesh.castShadow = true;
+      g.add(crestMesh);
+
+      // Base stepped podium beneath monolith
+      const podium = new THREE.Mesh(
+        new THREE.BoxGeometry(outerW + 1.4, 0.9, depth + 1.1),
+        matStoneDeep
+      );
+      podium.position.set(0, -(innerH / 2 + frameThickness * 0.8), -depth * 0.1);
+      podium.receiveShadow = true;
+      g.add(podium);
+
+      if (goldTrim) {
+        const trimThick = 0.14;
+        const hBarGeo = new THREE.BoxGeometry(innerW + 0.5, trimThick, 0.16);
+        const topBar = new THREE.Mesh(hBarGeo, matGold);
+        topBar.position.set(0, innerH / 2 + 0.16, 0.02);
+        g.add(topBar);
+
+        const botBar = new THREE.Mesh(hBarGeo, matGold);
+        botBar.position.set(0, -innerH / 2 - 0.16, 0.02);
+        g.add(botBar);
+
+        const vBarGeo = new THREE.BoxGeometry(trimThick, innerH + 0.48, 0.16);
+        const lBar = new THREE.Mesh(vBarGeo, matGold);
+        lBar.position.set(-innerW / 2 - 0.18, 0, 0.02);
+        g.add(lBar);
+
+        const rBar = new THREE.Mesh(vBarGeo, matGold);
+        rBar.position.set(innerW / 2 + 0.18, 0, 0.02);
+        g.add(rBar);
+
+        // Golden apex finial star/crescent above pediment
+        const finialRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.0, 6), matGold);
+        finialRod.position.set(0, innerH / 2 + frameThickness * 0.55 + archRise + 0.45, -depth * 0.25);
+        g.add(finialRod);
+
+        const finialOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), matGoldBright);
+        finialOrb.position.set(0, innerH / 2 + frameThickness * 0.55 + archRise + 1.05, -depth * 0.25);
+        g.add(finialOrb);
+
+        // Glowing golden pointed arch outline ribs along the pediment crest
+        const archPts = [
+          new THREE.Vector3(-hw, innerH / 2 + frameThickness * 0.55, 0.08),
+          new THREE.Vector3(-hw * 0.88, innerH / 2 + frameThickness * 0.55 + archRise * 0.42, 0.08),
+          new THREE.Vector3(-hw * 0.42, innerH / 2 + frameThickness * 0.55 + archRise * 0.74, 0.08),
+          new THREE.Vector3(0, innerH / 2 + frameThickness * 0.55 + archRise, 0.08),
+          new THREE.Vector3(hw * 0.42, innerH / 2 + frameThickness * 0.55 + archRise * 0.74, 0.08),
+          new THREE.Vector3(hw * 0.88, innerH / 2 + frameThickness * 0.55 + archRise * 0.42, 0.08),
+          new THREE.Vector3(hw, innerH / 2 + frameThickness * 0.55, 0.08)
+        ];
+        for (let i = 0; i < archPts.length - 1; i++) {
+          const p1 = archPts[i];
+          const p2 = archPts[i + 1];
+          const segLen = p1.distanceTo(p2);
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.14, 0.14), matGold);
+          rib.position.copy(p1).add(p2).multiplyScalar(0.5);
+          rib.rotation.z = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+          g.add(rib);
+        }
+      }
+
+      return g;
+    }
+
+    // Hanging Brass Mosque Lanterns (Fanoos) with sway animation
+    const lanterns = [];
+    function createLantern(x, y, z, chainLen = 3.2, isEmerald = false) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y + chainLen, z);
+
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, chainLen, 5), matGold);
+      chain.position.y = -chainLen / 2;
+      pivot.add(chain);
+
+      const body = new THREE.Group();
+      body.position.y = -chainLen;
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.52, 6), matGold);
+      cap.position.y = 0.52;
+      body.add(cap);
+
+      const coreMat = isEmerald ? matEmeraldGlow : matGoldBright;
+      const glassCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.72, 6), coreMat);
+      glassCore.position.y = 0;
+      body.add(glassCore);
+
+      const bottomCap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.42, 6), matGold);
+      bottomCap.rotation.x = Math.PI;
+      bottomCap.position.y = -0.54;
+      body.add(bottomCap);
+
+      // Soft warm glow sprite (no expensive post-processing bloom needed)
+      const glowSpriteMat = new THREE.SpriteMaterial({
+        map: isEmerald ? emeraldGlowTex : goldGlowTex,
+        transparent: true,
+        opacity: isEmerald ? 0.55 : 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const glow = new THREE.Sprite(glowSpriteMat);
+      glow.scale.set(2.8, 2.8, 1);
+      body.add(glow);
+
+      pivot.add(body);
+      scene.add(pivot);
+      lanterns.push({
+        pivot,
+        glowMat: glowSpriteMat,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.75 + Math.random() * 0.35,
+        baseOpacity: isEmerald ? 0.55 : 0.72
+      });
+      return pivot;
+    }
+
+    // ==================== BUILD COURTYARD PAVILION GEOMETRY ====================
+    // Courtyard Tiled Floor
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(96, 96), matFloor);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Central Octagonal Reflection Fountain / Medallion
+    const fountainGroup = new THREE.Group();
+    fountainGroup.position.set(0, 0, 2.0);
+    const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.36, 8), matStoneMid);
+    outerRim.position.y = 0.18;
+    outerRim.receiveShadow = true;
+    fountainGroup.add(outerRim);
+
+    const goldRim = new THREE.Mesh(new THREE.TorusGeometry(4.15, 0.08, 6, 8), matGold);
+    goldRim.rotation.x = Math.PI / 2;
+    goldRim.rotation.z = Math.PI / 8;
+    goldRim.position.y = 0.38;
+    fountainGroup.add(goldRim);
+
+    const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 3.85, 0.14, 8), matWater);
+    waterPool.position.y = 0.32;
+    fountainGroup.add(waterPool);
+
+    const centerPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 0.75, 8), matStoneAccent);
+    centerPedestal.position.y = 0.65;
+    centerPedestal.castShadow = true;
+    fountainGroup.add(centerPedestal);
+
+    const centerFinial = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), matGold);
+    centerFinial.position.y = 1.32;
+    fountainGroup.add(centerFinial);
+    scene.add(fountainGroup);
+
+    // Perimeter Octagonal Pavilion Columns (kept outside all sightlines!)
+    const colCoords = [
+      [-12.2, -13.2], [12.2, -13.2],
+      [21.4, -7.8],   [21.4, 11.8],
+      [-21.4, -7.8],  [-21.4, 11.8],
+      [-12.5, 16.5],  [12.5, 16.5]
+    ];
+    colCoords.forEach(([cx, cz]) => scene.add(createColumn(cx, cz, 13.0, 0.6)));
+
+    // Overhead Grand Pavilion Ring Beam & Ribbed Low-Poly Mosque Dome
+    const domeGroup = new THREE.Group();
+    domeGroup.position.set(0, 13.0, 1.5);
+
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 1.6, 16, 1, true), matStoneMid);
+    drum.position.y = 0.8;
+    drum.material = matStoneMid.clone();
+    drum.material.side = THREE.DoubleSide;
+    domeGroup.add(drum);
+
+    const drumGoldRing = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.14, 6, 16), matGold);
+    drumGoldRing.rotation.x = Math.PI / 2;
+    drumGoldRing.position.y = 0.12;
+    domeGroup.add(drumGoldRing);
+
+    const domeShell = new THREE.Mesh(
+      new THREE.SphereGeometry(11.4, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      new THREE.MeshStandardMaterial({
+        color: 0x073629,
+        roughness: 0.7,
+        metalness: 0.18,
+        flatShading: true,
+        side: THREE.DoubleSide
+      })
+    );
+    domeShell.position.y = 1.5;
+    domeGroup.add(domeShell);
+
+    // Golden Dome Apex Spire
+    const domeSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.18, 2.8, 6), matGold);
+    domeSpire.position.y = 14.0;
+    domeGroup.add(domeSpire);
+    scene.add(domeGroup);
+
+    // Distant Stylized Minarets on Courtyard Skyline
+    function createMinaret(x, z) {
+      const m = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 7, 8), matStoneDeep);
+      base.position.y = 3.5;
+      m.add(base);
+      const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 10, 8), matStoneMid);
+      mid.position.y = 12.0;
+      m.add(mid);
+      const balcony = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.15, 0.8, 8), matGold);
+      balcony.position.y = 17.2;
+      m.add(balcony);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.82, 4.5, 8), matStoneMid);
+      upper.position.y = 19.8;
+      m.add(upper);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.76, 3.6, 8), matGold);
+      spire.position.y = 23.8;
+      m.add(spire);
+      m.position.set(x, 0, z);
+      return m;
+    }
+    scene.add(createMinaret(-26, -24));
+    scene.add(createMinaret(26, -24));
+    scene.add(createMinaret(-30, 22));
+    scene.add(createMinaret(30, 22));
+
+    // ==================== ZONE ARCHITECTURAL FRAMES ====================
+    // ZONE A: Main Pavilion Signage Wall — North Center (0, 6.2, -13.6) facing +Z
+    const ZONE_A_POS = new THREE.Vector3(0, 6.2, -13.6);
+    const zoneAFrame = createPointedArchFrame(20.0, 11.25, 1.0, 2.2, 0.85, true);
+    zoneAFrame.position.copy(ZONE_A_POS);
+    scene.add(zoneAFrame);
+
+    // ZONE B: Mihrab Adzan & Iqomah Focal Wall — East Wing (22.0, 6.1, 2.0) facing -X
+    const ZONE_B_POS = new THREE.Vector3(22.0, 6.1, 2.0);
+    const zoneBFrame = createPointedArchFrame(15.64, 9.89, 1.2, 3.0, 1.05, true);
+    zoneBFrame.position.copy(ZONE_B_POS);
+    zoneBFrame.rotation.y = -Math.PI / 2;
+    scene.add(zoneBFrame);
+
+    // Extra illuminated golden Mihrab vertical light accents flanking Zone B
+    const mihrabGlowStripGeo = new THREE.BoxGeometry(0.14, 9.6, 0.14);
+    const mihrabStripL = new THREE.Mesh(mihrabGlowStripGeo, matGoldBright);
+    mihrabStripL.position.set(21.45, 6.1, 2.0 - 8.45);
+    scene.add(mihrabStripL);
+    const mihrabStripR = new THREE.Mesh(mihrabGlowStripGeo, matGoldBright);
+    mihrabStripR.position.set(21.45, 6.1, 2.0 + 8.45);
+    scene.add(mihrabStripR);
+
+    // ZONE C: Sanctuary Sholat Reminder Alcove — West Wing (-22.0, 6.1, 2.0) facing +X
+    const ZONE_C_POS = new THREE.Vector3(-22.0, 6.1, 2.0);
+    const zoneCFrame = createPointedArchFrame(15.87, 9.66, 1.2, 2.5, 0.95, true);
+    zoneCFrame.position.copy(ZONE_C_POS);
+    zoneCFrame.rotation.y = Math.PI / 2;
+    scene.add(zoneCFrame);
+
+    // Emerald sanctuary accent strips flanking Zone C
+    const sancStripL = new THREE.Mesh(mihrabGlowStripGeo, matEmeraldGlow);
+    sancStripL.position.set(-21.45, 6.1, 2.0 - 8.55);
+    scene.add(sancStripL);
+    const sancStripR = new THREE.Mesh(mihrabGlowStripGeo, matEmeraldGlow);
+    sancStripR.position.set(-21.45, 6.1, 2.0 + 8.55);
+    scene.add(sancStripR);
+
+    // Hanging Brass Mosque Lanterns flanking each zone cleanly inside 16:9 framing
+    createLantern(-12.2, 8.2, -11.4, 4.2, false);
+    createLantern(12.2, 8.2, -11.4, 4.2, false);
+    createLantern(19.6, 8.0, -7.8, 4.2, false);
+    createLantern(19.6, 8.0, 11.8, 4.2, false);
+    createLantern(-19.6, 8.0, -7.8, 4.2, true);
+    createLantern(-19.6, 8.0, 11.8, 4.2, true);
+
+    // ==================== FLOATING GOLDEN DUST MOTES ====================
+    const dustCount = 170;
+    const dustPositions = new Float32Array(dustCount * 3);
+    const dustSpeeds = new Float32Array(dustCount);
+    const dustPhases = new Float32Array(dustCount);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 44;
+      dustPositions[i * 3 + 1] = 0.8 + Math.random() * 13.5;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 34;
+      dustSpeeds[i] = 0.14 + Math.random() * 0.24;
+      dustPhases[i] = Math.random() * Math.PI * 2;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xfde68a,
+      map: goldGlowTex,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    // ==================== MOUNT CRISP CSS3D BOARDS IN 3D SPACE ====================
+    const zoneABoardEl = document.getElementById('zoneABoard');
+    const zoneBBoardEl = document.getElementById('zoneBBoard');
+    const zoneCBoardEl = document.getElementById('zoneCBoard');
+
+    const zoneACssObj = new CSS3DObject(zoneABoardEl);
+    zoneACssObj.scale.setScalar(0.0125); // 1600x900 -> 20.0 x 11.25 world units
+    zoneACssObj.position.set(ZONE_A_POS.x, ZONE_A_POS.y, ZONE_A_POS.z + 0.08);
+    cssScene.add(zoneACssObj);
+
+    const zoneBCssObj = new CSS3DObject(zoneBBoardEl);
+    zoneBCssObj.scale.setScalar(0.0115); // 1360x860 -> 15.64 x 9.89 world units
+    zoneBCssObj.position.set(ZONE_B_POS.x - 0.08, ZONE_B_POS.y, ZONE_B_POS.z);
+    zoneBCssObj.rotation.y = -Math.PI / 2;
+    cssScene.add(zoneBCssObj);
+
+    const zoneCCssObj = new CSS3DObject(zoneCBoardEl);
+    zoneCCssObj.scale.setScalar(0.0115); // 1380x840 -> 15.87 x 9.66 world units
+    zoneCCssObj.position.set(ZONE_C_POS.x + 0.08, ZONE_C_POS.y, ZONE_C_POS.z);
+    zoneCCssObj.rotation.y = Math.PI / 2;
+    cssScene.add(zoneCCssObj);
+
+    const cssPanelsMeta = [
+      { obj: zoneACssObj, el: zoneABoardEl, normal: new THREE.Vector3(0, 0, 1) },
+      { obj: zoneBCssObj, el: zoneBBoardEl, normal: new THREE.Vector3(-1, 0, 0) },
+      { obj: zoneCCssObj, el: zoneCBoardEl, normal: new THREE.Vector3(1, 0, 0) }
+    ];
+
+    // ==================== CAMERA ZONE TARGETS & CHOREOGRAPHY ====================
+    function computeIdealDistance(boardW, boardH, fillRatio = 0.85) {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const vFovRad = THREE.MathUtils.degToRad(CAMERA_FOV);
+      const tanHalfV = Math.tan(vFovRad / 2);
+      const distForH = (boardH / fillRatio) / (2 * tanHalfV);
+      const distForW = (boardW / fillRatio) / (2 * tanHalfV * aspect);
+      return Math.max(distForH, distForW);
+    }
+
+    function getZoneCameraPose(zoneId) {
+      if (zoneId === 'adzan' || zoneId === 'iqomah') {
+        const fill = zoneId === 'iqomah' ? 0.72 : 0.70;
+        const d = computeIdealDistance(15.64, 9.89, fill);
+        return {
+          pos: new THREE.Vector3(ZONE_B_POS.x - d, ZONE_B_POS.y + 0.35, ZONE_B_POS.z),
+          lookAt: new THREE.Vector3(ZONE_B_POS.x, ZONE_B_POS.y + 0.45, ZONE_B_POS.z)
+        };
+      }
+      if (zoneId === 'sholat') {
+        const d = computeIdealDistance(15.87, 9.66, 0.71);
+        return {
+          pos: new THREE.Vector3(ZONE_C_POS.x + d, ZONE_C_POS.y + 0.25, ZONE_C_POS.z),
+          lookAt: new THREE.Vector3(ZONE_C_POS.x, ZONE_C_POS.y + 0.35, ZONE_C_POS.z)
+        };
+      }
+      // Default: Zone A (Main Overview) — balanced so 3D arch, columns, lanterns & floor frame the crisp board
+      const d = computeIdealDistance(20.0, 11.25, 0.74);
+      return {
+        pos: new THREE.Vector3(ZONE_A_POS.x, ZONE_A_POS.y + 0.2, ZONE_A_POS.z + d),
+        lookAt: new THREE.Vector3(ZONE_A_POS.x, ZONE_A_POS.y + 0.25, ZONE_A_POS.z)
+      };
+    }
+
+    let currentZone = 'main'; // 'main' | 'adzan' | 'iqomah' | 'sholat'
+    const camState = {
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startLook: new THREE.Vector3(),
+      endLook: new THREE.Vector3(),
+      currentLook: new THREE.Vector3(),
+      elapsed: 1.8,
+      duration: 1.8,
+      arcLift: 0
+    };
+
+    // Snap camera immediately to Zone A on initial boot
+    {
+      const initPose = getZoneCameraPose('main');
+      camera.position.copy(initPose.pos);
+      camState.startPos.copy(initPose.pos);
+      camState.endPos.copy(initPose.pos);
+      camState.startLook.copy(initPose.lookAt);
+      camState.endLook.copy(initPose.lookAt);
+      camState.currentLook.copy(initPose.lookAt);
+      camera.lookAt(camState.currentLook);
+    }
+
+    const zonePillText = document.getElementById('zonePillText');
+    const hudReturnMainBtn = document.getElementById('hudReturnMainBtn');
+    const quickActionsBar = document.getElementById('quickActionsBar');
+
+    function updateZoneHudLabel() {
+      const winLabel = (WINDOW_THEMES[activePrayerWindow] || WINDOW_THEMES.isha).label;
+      if (currentZone === 'adzan') {
+        zonePillText.textContent = `ZONA MIHRAB • ADZAN`;
+      } else if (currentZone === 'iqomah') {
+        zonePillText.textContent = `ZONA MIHRAB • IQOMAH`;
+      } else if (currentZone === 'sholat') {
+        zonePillText.textContent = `ZONA SHAF • SHOLAT BERJAMAAH`;
+      } else {
+        zonePillText.textContent = `PAVILION UTAMA • ${winLabel}`;
+      }
+      const inFocalZone = currentZone !== 'main';
+      hudReturnMainBtn.classList.toggle('visible', inFocalZone);
+      quickActionsBar.classList.toggle('zone-active', inFocalZone);
+    }
+
+    function flyCameraToZone(nextZone, durationSec = 1.8) {
+      const sameWall =
+        (currentZone === 'adzan' && nextZone === 'iqomah') ||
+        (currentZone === 'iqomah' && nextZone === 'adzan');
+      currentZone = nextZone;
+      const target = getZoneCameraPose(nextZone);
+
+      camState.startPos.copy(camera.position);
+      camState.startLook.copy(camState.currentLook);
+      camState.endPos.copy(target.pos);
+      camState.endLook.copy(target.lookAt);
+      camState.elapsed = 0;
+      camState.duration = sameWall ? 1.0 : durationSec;
+      camState.arcLift = sameWall ? 0 : 1.15;
+      updateZoneHudLabel();
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    // Handle Resize cleanly for both WebGLRenderer and CSS3DRenderer
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      cssRenderer.setSize(window.innerWidth, window.innerHeight);
+
+      const target = getZoneCameraPose(currentZone);
+      camState.endPos.copy(target.pos);
+      camState.endLook.copy(target.lookAt);
+      if (camState.elapsed >= camState.duration) {
+        camera.position.copy(target.pos);
+        camState.currentLook.copy(target.lookAt);
+        camera.lookAt(camState.currentLook);
+      }
+    });
+
+    // Reusable scratch vectors (zero per-frame allocations)
+    const scratchCamDir = new THREE.Vector3();
+    const scratchToPanel = new THREE.Vector3();
+    const scratchPos = new THREE.Vector3();
+    const scratchTargetBg = new THREE.Color();
+    const scratchTargetSkyTop = new THREE.Color();
+    const scratchTargetSkyHor = new THREE.Color();
+    const scratchTargetHemiSky = new THREE.Color();
+    const scratchTargetDirCol = new THREE.Color();
+    const scratchTargetDirPos = new THREE.Vector3();
+    let lastFrameTime = performance.now();
+    let skyUpdateAcc = 0;
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((nowMs - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = nowMs;
+      const tSec = nowMs * 0.001;
+
+      // 1. Camera choreography interpolation + subtle calm idle parallax
+      if (camState.elapsed < camState.duration) {
+        camState.elapsed = Math.min(camState.duration, camState.elapsed + dt);
+        const u = easeInOutCubic(camState.elapsed / camState.duration);
+        scratchPos.lerpVectors(camState.startPos, camState.endPos, u);
+        // Gentle steadicam arc across the courtyard
+        scratchPos.y += Math.sin(u * Math.PI) * camState.arcLift;
+        camera.position.copy(scratchPos);
+        camState.currentLook.lerpVectors(camState.startLook, camState.endLook, u);
+      } else {
+        // Ultra-subtle serene architectural breathing drift (never disrupts readability)
+        const target = getZoneCameraPose(currentZone);
+        const driftAmp = currentZone === 'main' ? 0.24 : 0.12;
+        if (currentZone === 'main') {
+          target.pos.x += Math.sin(tSec * 0.35) * driftAmp;
+          target.pos.y += Math.cos(tSec * 0.25) * 0.09;
+        } else {
+          target.pos.z += Math.sin(tSec * 0.32) * driftAmp;
+          target.pos.y += Math.cos(tSec * 0.24) * 0.07;
+        }
+        camera.position.lerp(target.pos, Math.min(1, dt * 2.5));
+        camState.currentLook.lerp(target.lookAt, Math.min(1, dt * 3.0));
+      }
+      camera.lookAt(camState.currentLook);
+
+      // 2. Frustum & backface visibility guard for CSS3D boards (zero behind-camera artifacts)
+      camera.getWorldDirection(scratchCamDir);
+      for (let i = 0; i < cssPanelsMeta.length; i++) {
+        const panel = cssPanelsMeta[i];
+        scratchToPanel.subVectors(panel.obj.position, camera.position).normalize();
+        const inFront = scratchCamDir.dot(scratchToPanel) > 0.22;
+        const facingCam = panel.normal.dot(scratchToPanel) < -0.12;
+        const show = inFront && facingCam;
+        panel.obj.visible = show;
+        panel.el.style.visibility = show ? 'visible' : 'hidden';
+      }
+
+      // 3. Prayer-window sky & zone-aware lighting transitions
+      const theme = WINDOW_THEMES[activePrayerWindow] || WINDOW_THEMES.isha;
+      const isSholatDim = currentZone === 'sholat';
+      const dimFactor = isSholatDim ? 0.42 : 1.0;
+      const lerpRate = Math.min(1, dt * 1.4);
+
+      scratchTargetBg.setHex(theme.bg);
+      if (isSholatDim) scratchTargetBg.multiplyScalar(0.55);
+      currentBgColor.lerp(scratchTargetBg, lerpRate);
+      scene.background.copy(currentBgColor);
+      scene.fog.color.copy(currentBgColor);
+
+      scratchTargetHemiSky.setHex(theme.hemiSky);
+      hemiLight.color.lerp(scratchTargetHemiSky, lerpRate);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, theme.hemiInt * dimFactor, lerpRate);
+
+      scratchTargetDirCol.setHex(theme.dirColor);
+      dirLight.color.lerp(scratchTargetDirCol, lerpRate);
+      dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, theme.dirInt * dimFactor, lerpRate);
+      scratchTargetDirPos.set(theme.dirPos[0], theme.dirPos[1], theme.dirPos[2]);
+      dirLight.position.lerp(scratchTargetDirPos, lerpRate * 0.6);
+
+      // Zone point light choreography
+      const targetALight = currentZone === 'main' ? 18 : 8;
+      const targetBLight = currentZone === 'adzan' ? 28 : currentZone === 'iqomah' ? 24 : 9;
+      const targetCLight = currentZone === 'sholat' ? 11 : 7;
+      zoneALight.intensity = THREE.MathUtils.lerp(zoneALight.intensity, targetALight * dimFactor, lerpRate);
+      zoneBLight.intensity = THREE.MathUtils.lerp(zoneBLight.intensity, targetBLight, lerpRate);
+      zoneBLight.color.lerp(
+        currentZone === 'iqomah' ? scratchTargetHemiSky.setHex(0x34d399) : scratchTargetHemiSky.setHex(0xf59e0b),
+        lerpRate
+      );
+      zoneCLight.intensity = THREE.MathUtils.lerp(zoneCLight.intensity, targetCLight, lerpRate);
+
+      // Periodic smooth sky dome color update (every ~120ms to stay ultra-light)
+      skyUpdateAcc += dt;
+      if (skyUpdateAcc > 0.12) {
+        skyUpdateAcc = 0;
+        scratchTargetSkyTop.setHex(theme.skyTop);
+        scratchTargetSkyHor.setHex(theme.skyHorizon);
+        if (isSholatDim) {
+          scratchTargetSkyTop.multiplyScalar(0.45);
+          scratchTargetSkyHor.multiplyScalar(0.45);
+        }
+        skyTopCol.lerp(scratchTargetSkyTop, 0.14);
+        skyHorizonCol.lerp(scratchTargetSkyHor, 0.14);
+        updateSkyVertexColors(skyTopCol, skyHorizonCol);
+        starMat.opacity = THREE.MathUtils.lerp(starMat.opacity, theme.starOpacity * (isSholatDim ? 0.65 : 1), 0.12);
+        moonMat.opacity = THREE.MathUtils.lerp(moonMat.opacity, theme.moonOpacity * (isSholatDim ? 0.7 : 1), 0.12);
+        moonGlowMat.opacity = moonMat.opacity * 0.36;
+      }
+
+      // 4. Gentle hanging lantern sway & glow breathing
+      for (let i = 0; i < lanterns.length; i++) {
+        const l = lanterns[i];
+        l.pivot.rotation.z = Math.sin(tSec * l.speed + l.phase) * 0.042;
+        l.pivot.rotation.x = Math.cos(tSec * (l.speed * 0.78) + l.phase) * 0.025;
+        const pulseGlow = 0.92 + Math.sin(tSec * 1.9 + l.phase) * 0.08;
+        l.glowMat.opacity = l.baseOpacity * pulseGlow * (isSholatDim ? 0.55 : 1.0);
+      }
+
+      // 5. Floating golden dust motes
+      const dAttr = dustGeo.attributes.position;
+      for (let i = 0; i < dustCount; i++) {
+        let y = dAttr.getY(i) + dustSpeeds[i] * dt;
+        if (y > 14.2) y = 0.7;
+        const x = dAttr.getX(i) + Math.sin(tSec * 0.45 + dustPhases[i]) * 0.004;
+        dAttr.setXY(i, x, y);
+      }
+      dAttr.needsUpdate = true;
+      dustMat.opacity = THREE.MathUtils.lerp(dustMat.opacity, isSholatDim ? 0.32 : 0.65, lerpRate);
+
+      // Subtle central fountain shimmer
+      centerFinial.rotation.y = tSec * 0.28;
+      matWater.emissiveIntensity = 0.52 + Math.sin(tSec * 1.4) * 0.12;
+
+      renderer.render(scene, camera);
+      cssRenderer.render(cssScene, camera);
+    }
+    requestAnimationFrame(animate);
+
+    // =========================================================================
+    // 2. PRAYER CALCULATION LOGIC, STATE MACHINE, AUDIO CHIMES & SETTINGS
+    //    (100% preserved from original signage.html)
+    // =========================================================================
     const praytime = new PrayTime();
     praytime.methods['Kemenag'] = { fajr: 20, isha: 18, maghrib: '0 min', dhuhr: '0 min' };
     praytime.methods['Malaysia'] = { fajr: 20, isha: 18 };
 
-    // Bespoke Offline SVG Icons for Prayers & Overlay States
     const PRAYER_SVGS = {
       imsak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>
@@ -1208,33 +2424,29 @@
     };
 
     const OVERLAY_SVGS = {
-      adzan: `<svg class="overlay-hero-svg" viewBox="0 0 80 80" fill="none">
-        <circle cx="40" cy="40" r="36" fill="#10B981" fill-opacity="0.12" stroke="#F59E0B" stroke-width="2"/>
-        <!-- Sound Waves -->
+      adzan: `<svg class="mihrab-hero-svg" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="36" fill="#10B981" fill-opacity="0.14" stroke="#F59E0B" stroke-width="2"/>
         <path d="M19 30a22 22 0 0 0 0 20M13 24a30 30 0 0 0 0 32M61 30a22 22 0 0 1 0 20M67 24a30 30 0 0 1 0 32" stroke="#34D399" stroke-width="2.6" stroke-linecap="round"/>
-        <!-- Mosque Dome & Minaret -->
         <path d="M40 16c-1.5 2.5-3.5 4.2-6 5.8-4.5 2.8-8 6.4-8 12.2v3h28v-3c0-5.8-3.5-9.4-8-12.2-2.5-1.6-4.5-3.3-6-5.8Z" fill="#F59E0B" fill-opacity="0.3" stroke="#FDE68A" stroke-width="2.4"/>
         <rect x="24" y="37" width="32" height="22" rx="2" fill="#065F46" stroke="#FDE68A" stroke-width="2.2"/>
         <path d="M35 59v-10a5 5 0 0 1 10 0v10H35Z" fill="#F59E0B" fill-opacity="0.4" stroke="#FDE68A" stroke-width="2"/>
         <line x1="18" y1="59" x2="62" y2="59" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
       </svg>`,
-      iqomah: `<svg class="overlay-hero-svg" viewBox="0 0 80 80" fill="none">
-        <circle cx="40" cy="42" r="28" fill="#10B981" fill-opacity="0.12" stroke="#FDE68A" stroke-width="3"/>
+      iqomah: `<svg class="mihrab-hero-svg" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="42" r="28" fill="#10B981" fill-opacity="0.14" stroke="#FDE68A" stroke-width="3"/>
         <path d="M32 10h16M40 10v6M58 20l4-4" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
         <path d="M40 26v16l11 7" stroke="#34D399" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
         <circle cx="40" cy="42" r="3.5" fill="#F59E0B"/>
       </svg>`,
-      sholatCards: `<div class="sholat-graphic-grid">
+      sholatCards: `
         <div class="sholat-graphic-card">
           <svg viewBox="0 0 96 96" fill="none">
-            <!-- Three aligned worshippers (Shaf Berjamaah) -->
             <circle cx="24" cy="28" r="7.5" fill="#FDE68A"/>
             <path d="M12 58c0-7.5 5.2-13 12-13s12 5.5 12 13v8H12v-8Z" fill="#10B981" fill-opacity="0.35" stroke="#34D399" stroke-width="2.4"/>
             <circle cx="48" cy="26" r="8.5" fill="#F59E0B"/>
             <path d="M35 58c0-8.5 5.8-14.5 13-14.5S61 49.5 61 58v8H35v-8Z" fill="#F59E0B" fill-opacity="0.35" stroke="#FDE68A" stroke-width="2.6"/>
             <circle cx="72" cy="28" r="7.5" fill="#FDE68A"/>
             <path d="M60 58c0-7.5 5.2-13 12-13s12 5.5 12 13v8H60v-8Z" fill="#10B981" fill-opacity="0.35" stroke="#34D399" stroke-width="2.4"/>
-            <!-- Shaf Alignment Line & Inward Arrows -->
             <line x1="8" y1="74" x2="88" y2="74" stroke="#FDE68A" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>
             <path d="M16 83h18m-5-4 5 4-5 4M80 83H62m5-4-5 4 5 4" stroke="#34D399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -1242,21 +2454,21 @@
         </div>
         <div class="sholat-graphic-card">
           <svg viewBox="0 0 96 96" fill="none">
-            <!-- Smartphone Outline -->
             <rect x="30" y="14" width="36" height="68" rx="7" fill="#064E3B" stroke="#FDE68A" stroke-width="2.6"/>
             <line x1="43" y1="21" x2="53" y2="21" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
             <circle cx="48" cy="74" r="2.5" fill="#FDE68A"/>
-            <!-- Silent Bell & Prohibition Slash -->
             <path d="M42 44a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17s2.5-2 2.5-8" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
             <circle cx="48" cy="48" r="28" stroke="#EF4444" stroke-width="3.2" stroke-opacity="0.9"/>
             <line x1="27" y1="27" x2="69" y2="69" stroke="#EF4444" stroke-width="3.6" stroke-linecap="round"/>
           </svg>
           <div class="sholat-graphic-caption">Silent / Nonaktifkan HP</div>
         </div>
-      </div>`
+      `
     };
 
-    // Inspirational Da'wah Slides
+    // Populate Zone C reminder cards immediately so they are always rendered in 3D
+    document.getElementById('sanctuaryCards').innerHTML = OVERLAY_SVGS.sholatCards;
+
     const slides = [
       {
         arabic: 'إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا',
@@ -1282,9 +2494,10 @@
 
     let currentSlideIndex = 0;
     let activeOverlayInterval = null;
+    let activeOverlayTimeout = null;
     let lastTriggeredMinuteKey = '';
 
-    // DOM Elements
+    // DOM Elements (Settings Drawer)
     const inputMosqueName = document.getElementById('inputMosqueName');
     const selectKelurahan = document.getElementById('selectKelurahan');
     const selectMethod = document.getElementById('selectMethod');
@@ -1294,6 +2507,13 @@
     const inputIqomah10Mins = document.getElementById('inputIqomah10Mins');
     const selectSimPrayer = document.getElementById('selectSimPrayer');
     const inputTicker = document.getElementById('inputTicker');
+
+    // Zone B Mihrab DOM Elements
+    const mihrabVisual = document.getElementById('mihrabVisual');
+    const mihrabBadge = document.getElementById('mihrabBadge');
+    const mihrabTitle = document.getElementById('mihrabTitle');
+    const mihrabTimer = document.getElementById('mihrabTimer');
+    const mihrabSub = document.getElementById('mihrabSub');
 
     // Return Adhan & Iqomah durations (in minutes) for a given prayer key/name
     // Subuh (fajr), Dzuhur/Jumat (dhuhr), Maghrib (maghrib) -> 4 min Adhan, 15 min Iqomah
@@ -1387,6 +2607,14 @@
       return { ...raw, imsak, lat, lng, method, useIhtiyat };
     }
 
+    function resolvePrayerSkyWindow(currentKey) {
+      if (currentKey === 'fajr' || currentKey === 'imsak') return 'fajr';
+      if (currentKey === 'sunrise' || currentKey === 'dhuhr') return 'dhuhr';
+      if (currentKey === 'asr') return 'asr';
+      if (currentKey === 'maghrib') return 'maghrib';
+      return 'isha';
+    }
+
     function renderSlide(idx) {
       const slide = slides[idx];
       document.getElementById('quoteArabic').textContent = slide.arabic;
@@ -1410,14 +2638,14 @@
       const times = computeDailyTimes(jkt.year, jkt.month, jkt.day);
 
       document.getElementById('mosqueAddressDisplay').innerHTML = `
-        <span style="display:inline-flex;align-items:center;gap:0.35rem;">
+        <span style="display:inline-flex;align-items:center;gap:6px;">
           <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
           </svg>
           <span>${kelText}, Kec. Duren Sawit, Jakarta Timur</span>
         </span>
         <span class="addr-sep">•</span>
-        <span style="display:inline-flex;align-items:center;gap:0.35rem;">
+        <span style="display:inline-flex;align-items:center;gap:6px;">
           <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);">
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
           </svg>
@@ -1487,7 +2715,6 @@
 
       const nowTotalSeconds = jkt.hour * 3600 + jkt.minute * 60 + jkt.second;
 
-      // Find Next Prayer & Current Active Window
       let nextTile = null;
       let currentKey = null;
 
@@ -1502,7 +2729,6 @@
       }
 
       if (!nextTile) {
-        // After Isya -> next is tomorrow's Imsak / Subuh
         const subuhTile = tiles[1];
         const tSec = timeToMinutes(subuhTile.time) * 60;
         nextTile = {
@@ -1511,13 +2737,18 @@
         };
       }
 
-      // Show upcoming prayer's Adhan & Iqomah delay in the mini-stat card
+      // Sync 3D sky/ambient lighting window with current prayer window
+      const newWindow = resolvePrayerSkyWindow(currentKey);
+      if (newWindow !== activePrayerWindow) {
+        activePrayerWindow = newWindow;
+        updateZoneHudLabel();
+      }
+
       const nextObligatoryKey = nextTile.isObligatory ? nextTile.key : 'fajr';
       const nextDelays = getPrayerDelays(nextObligatoryKey);
       document.getElementById('statIqomah').textContent =
         `Adzan ${nextDelays.adzanMins}m • Iqomah ${nextDelays.iqomahMins}m (${nextTile.isObligatory ? nextTile.name : 'SUBUH'})`;
 
-      // Format Countdown HH:MM:SS
       const remHrs = Math.floor(nextTile.diffSeconds / 3600);
       const remMins = Math.floor((nextTile.diffSeconds % 3600) / 60);
       const remSecs = nextTile.diffSeconds % 60;
@@ -1527,7 +2758,7 @@
       document.getElementById('countdownDigits').textContent =
         `- ${String(remHrs).padStart(2, '0')}:${String(remMins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
 
-      // Check Automatic Adzan Trigger at exact prayer time (00 seconds)
+      // Automatic Adzan Trigger at exact prayer time (00 seconds)
       const minuteKey = `${jkt.year}-${jkt.month}-${jkt.day}-${jkt.hour}:${jkt.minute}`;
       for (const tile of tiles) {
         if (tile.isObligatory && timeToMinutes(tile.time) === jkt.hour * 60 + jkt.minute && jkt.second === 0) {
@@ -1564,24 +2795,21 @@
         .join('');
     }
 
-    // ==================== OVERLAY STATES (ADZAN / IQOMAH / SHOLAT) ====================
-    const stateOverlay = document.getElementById('stateOverlay');
-    const overlayVisual = document.getElementById('overlayVisual');
-    const overlayBadge = document.getElementById('overlayBadge');
-    const overlayTitle = document.getElementById('overlayTitle');
-    const overlayTimer = document.getElementById('overlayTimer');
-    const overlaySub = document.getElementById('overlaySub');
-
+    // ==================== 3D ZONE STATE MACHINE (ADZAN / IQOMAH / SHOLAT) ====================
     function clearOverlayTimer() {
       if (activeOverlayInterval) {
         clearInterval(activeOverlayInterval);
         activeOverlayInterval = null;
       }
+      if (activeOverlayTimeout) {
+        clearTimeout(activeOverlayTimeout);
+        activeOverlayTimeout = null;
+      }
     }
 
     function closeOverlay() {
       clearOverlayTimer();
-      stateOverlay.classList.remove('active');
+      flyCameraToZone('main', 1.8);
     }
 
     function triggerAdzanOverlay(prayerName = 'DZUHUR', timeStr = '11:42', prayerKey = '') {
@@ -1589,23 +2817,23 @@
       playChime(3);
       const { adzanMins, iqomahMins } = getPrayerDelays(prayerKey || prayerName);
 
-      stateOverlay.classList.add('active');
-      overlayVisual.innerHTML = OVERLAY_SVGS.adzan;
-      overlayBadge.textContent = `WAKTU ADZAN • ${timeStr} WIB (${adzanMins} MENIT)`;
-      overlayTitle.textContent = `SAATNYA ADZAN ${prayerName}`;
-      overlaySub.textContent =
+      zoneBBoardEl.classList.remove('mode-iqomah');
+      mihrabVisual.innerHTML = OVERLAY_SVGS.adzan;
+      mihrabBadge.textContent = `WAKTU ADZAN • ${timeStr} WIB (${adzanMins} MENIT)`;
+      mihrabTitle.textContent = `SAATNYA ADZAN ${prayerName}`;
+      mihrabSub.textContent =
         `Harap tenang dan menjawab seruan Adzan • Iqomah ${prayerName} (${iqomahMins} Menit) dimulai setelah timer Adzan selesai`;
 
       let adzanSeconds = adzanMins * 60;
-
       const renderAdzanClock = () => {
         const m = Math.floor(adzanSeconds / 60);
         const s = adzanSeconds % 60;
-        overlayTimer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        mihrabTimer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       };
       renderAdzanClock();
 
-      // Count down Adzan timer (4 minutes), then automatically start Iqomah countdown (15m or 10m)
+      flyCameraToZone('adzan', 1.8);
+
       activeOverlayInterval = setInterval(() => {
         adzanSeconds--;
         if (adzanSeconds <= 0) {
@@ -1621,20 +2849,21 @@
       playChime(2);
       const { iqomahMins } = getPrayerDelays(prayerKey || prayerName);
 
-      stateOverlay.classList.add('active');
-      overlayVisual.innerHTML = OVERLAY_SVGS.iqomah;
-      overlayBadge.textContent = `MENUJU IQOMAH (${iqomahMins} MENIT)`;
-      overlayTitle.textContent = `HITUNG MUNDUR IQOMAH ${prayerName}`;
-      overlaySub.textContent = 'Gunakan waktu ini untuk Sholat Sunnah Qabliyah & Berdoa';
+      zoneBBoardEl.classList.add('mode-iqomah');
+      mihrabVisual.innerHTML = OVERLAY_SVGS.iqomah;
+      mihrabBadge.textContent = `MENUJU IQOMAH (${iqomahMins} MENIT)`;
+      mihrabTitle.textContent = `HITUNG MUNDUR IQOMAH ${prayerName}`;
+      mihrabSub.textContent = 'Gunakan waktu ini untuk Sholat Sunnah Qabliyah & Berdoa';
 
       let remainingSecs = iqomahMins * 60;
-
       const renderIqomahClock = () => {
         const m = Math.floor(remainingSecs / 60);
         const s = remainingSecs % 60;
-        overlayTimer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        mihrabTimer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       };
       renderIqomahClock();
+
+      flyCameraToZone('iqomah', 1.8);
 
       activeOverlayInterval = setInterval(() => {
         remainingSecs--;
@@ -1650,21 +2879,32 @@
     function triggerSholatOverlay() {
       clearOverlayTimer();
       playChime(4);
-      stateOverlay.classList.add('active');
-      overlayVisual.innerHTML = '';
-      overlayBadge.textContent = 'SHOLAT BERJAMAAH';
-      overlayTitle.textContent = 'LURUSKAN DAN RAPATKAN SHAF';
-      overlayTimer.innerHTML = OVERLAY_SVGS.sholatCards;
-      overlaySub.textContent = 'Mohon Nonaktifkan atau Silent Telepon Genggam Anda';
 
-      // Auto return to normal display after 10 minutes
-      activeOverlayInterval = setTimeout(() => {
+      document.getElementById('sanctuaryBadge').textContent = 'SHOLAT BERJAMAAH';
+      document.getElementById('sanctuaryTitle').textContent = 'LURUSKAN DAN RAPATKAN SHAF';
+      document.getElementById('sanctuaryCards').innerHTML = OVERLAY_SVGS.sholatCards;
+      document.getElementById('sanctuarySub').textContent =
+        'Mohon Nonaktifkan atau Silent Telepon Genggam Anda';
+
+      flyCameraToZone('sholat', 1.8);
+
+      // Auto return to Zone A (Main Overview) after 10 minutes
+      activeOverlayTimeout = setTimeout(() => {
         closeOverlay();
       }, 10 * 60 * 1000);
     }
 
+    // Expose state machine handlers on window for compatibility & inspection
+    window.triggerAdzanOverlay = triggerAdzanOverlay;
+    window.triggerIqomahOverlay = triggerIqomahOverlay;
+    window.triggerSholatOverlay = triggerSholatOverlay;
+    window.closeOverlay = closeOverlay;
+
     // ==================== EVENT LISTENERS ====================
-    document.getElementById('closeOverlayBtn').addEventListener('click', closeOverlay);
+    document.getElementById('zoneBCloseBtn').addEventListener('click', closeOverlay);
+    document.getElementById('zoneCCloseBtn').addEventListener('click', closeOverlay);
+    document.getElementById('hudReturnMainBtn').addEventListener('click', closeOverlay);
+    document.getElementById('simMainBtn').addEventListener('click', closeOverlay);
 
     document.getElementById('openSettingsBtn').addEventListener('click', () => {
       document.getElementById('settingsDrawer').classList.add('open');
@@ -1730,11 +2970,17 @@
     });
 
     window.addEventListener('keydown', e => {
+      const isTyping =
+        document.activeElement &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+
       if (e.key === 'Escape') {
         closeOverlay();
         document.getElementById('settingsDrawer').classList.remove('open');
-      } else if ((e.key === 'f' || e.key === 'F') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+      } else if ((e.key === 'f' || e.key === 'F') && !isTyping) {
         document.getElementById('fullscreenBtn').click();
+      } else if ((e.key === 's' || e.key === 'S') && !isTyping) {
+        document.getElementById('settingsDrawer').classList.toggle('open');
       }
     });
 
@@ -1746,6 +2992,7 @@
     }, 12000);
 
     updateSignage();
+    updateZoneHudLabel();
     setInterval(updateSignage, 1000);
   </script>
 </body>
