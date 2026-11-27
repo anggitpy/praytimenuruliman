@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prayer Times — Duren Sawit, Jakarta Timur</title>
+  <script src="praytime.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.65rem;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .hero-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .live-clock {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .next-prayer-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .meta-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .control-group label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    select,
+    input[type="date"],
+    input[type="number"] {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.9rem;
+      outline: none;
+      width: 100%;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .prayer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .prayer-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    .prayer-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, var(--card) 100%);
+      transform: translateY(-2px);
+    }
+
+    .prayer-card.active::after {
+      content: "NEXT";
+      position: absolute;
+      top: 0.45rem;
+      right: 0.5rem;
+      font-size: 0.62rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #052e16;
+      padding: 0.1rem 0.4rem;
+      border-radius: 99px;
+    }
+
+    .prayer-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .prayer-time {
+      font-size: 1.45rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .prayer-card.active .prayer-time {
+      color: var(--accent);
+    }
+
+    .prayer-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      margin-bottom: 1.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      padding: 0.65rem 0.85rem;
+      text-align: center;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    tr.today-row {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    tr.today-row td:first-child {
+      color: var(--accent);
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    pre.code-box {
+      background: #090e1a;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.82rem;
+      color: #a7f3d0;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Powered by PrayTime.js v3.2</div>
+      <h1>Jadwal Sholat — Pondok Bambu, Duren Sawit, Jakarta Timur</h1>
+      <p class="subtitle" id="coordSummary">
+        Kel. Pondok Bambu, Kec. Duren Sawit, Kota Jakarta Timur, DKI Jakarta (-6.2339°, 106.9022°) • Asia/Jakarta (WIB / UTC+7)
+      </p>
+    </header>
+
+    <!-- Live Status Row -->
+    <div class="hero-bar">
+      <div class="card">
+        <div class="card-label">Current Time (WIB)</div>
+        <div class="live-clock" id="liveClock">--:--:--</div>
+        <div class="meta-sub" id="dateDisplay">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Upcoming Prayer</div>
+        <div class="next-prayer-name" id="nextPrayerName">--</div>
+        <div class="meta-sub" id="nextPrayerCountdown">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Calculation Parameters</div>
+        <div style="font-weight: 600; font-size: 1.05rem;" id="methodSummary">Kemenag RI (Fajr 20°, Isha 18°)</div>
+        <div class="meta-sub" id="tuneSummary">Ihtiyat: +2 min • Asr: Standard (Shafi'i)</div>
+      </div>
+    </div>
+
+    <!-- Configuration Controls -->
+    <div class="card controls">
+      <div class="control-group">
+        <label for="kelurahanSelect">Kelurahan (Duren Sawit)</label>
+        <select id="kelurahanSelect">
+          <option value="-6.2339,106.9022" selected>Pondok Bambu (-6.2339, 106.9022)</option>
+          <option value="-6.2306,106.9186">Duren Sawit (-6.2306, 106.9186)</option>
+          <option value="-6.2158,106.9056">Klender (-6.2158, 106.9056)</option>
+          <option value="-6.2436,106.9378">Pondok Kelapa (-6.2436, 106.9378)</option>
+          <option value="-6.2236,106.9344">Malaka Jaya (-6.2236, 106.9344)</option>
+          <option value="-6.2242,106.9258">Malaka Sari (-6.2242, 106.9258)</option>
+          <option value="-6.2261,106.9472">Pondok Kopi (-6.2261, 106.9472)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="dateInput">Date</label>
+        <input type="date" id="dateInput" />
+      </div>
+
+      <div class="control-group">
+        <label for="methodSelect">Calculation Method</label>
+        <select id="methodSelect">
+          <option value="Kemenag" selected>Kemenag RI (Fajr 20°, Isha 18°)</option>
+          <option value="Singapore">Singapore / MUIS (20°, 18°)</option>
+          <option value="Malaysia">Malaysia / JAKIM (20°, 18°)</option>
+          <option value="MWL">Muslim World League (18°, 17°)</option>
+          <option value="Makkah">Umm al-Qura, Makkah (18.5°, 90 min)</option>
+          <option value="Egypt">Egyptian Authority (19.5°, 17.5°)</option>
+          <option value="ISNA">ISNA (15°, 15°)</option>
+          <option value="Karachi">Karachi (18°, 18°)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="ihtiyatSelect">Ihtiyat (Safety Offset)</label>
+        <select id="ihtiyatSelect">
+          <option value="kemenag" selected>Kemenag Standard (+2 min, Sunrise -2 min)</option>
+          <option value="none">Astronomical Raw (0 min offset)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="formatSelect">Time Format</label>
+        <select id="formatSelect">
+          <option value="24h" selected>24-hour (e.g. 17:52)</option>
+          <option value="12h">12-hour (e.g. 5:52 PM)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Daily Prayer Cards -->
+    <div class="section-header">
+      <h2 class="section-title">Daily Prayer Schedule</h2>
+    </div>
+    <div class="prayer-grid" id="prayerGrid"></div>
+
+    <!-- Active PrayTime Code Snippet -->
+    <div class="section-header">
+      <h2 class="section-title">Live PrayTime.js Code Snippet & Output</h2>
+    </div>
+    <pre class="code-box" id="codePreview"></pre>
+
+    <!-- Monthly Timetable -->
+    <div class="section-header" style="margin-top: 1.75rem;">
+      <h2 class="section-title" id="monthlyTitle">Monthly Timetable — Duren Sawit</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Imsak</th>
+            <th>Subuh (Fajr)</th>
+            <th>Terbit (Sunrise)</th>
+            <th>Dzuhur (Dhuhr)</th>
+            <th>Ashar (Asr)</th>
+            <th>Maghrib</th>
+            <th>Isya (Isha)</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Initialize PrayTime instance (from praytime.js v3.2 manual)
+    const praytime = new PrayTime();
+
+    // Register custom Kemenag RI method (Fajr 20°, Isha 18°, Maghrib 0 min after sunset before tuning)
+    praytime.methods['Kemenag'] = { fajr: 20, isha: 18, maghrib: '0 min', dhuhr: '0 min' };
+    praytime.methods['Malaysia'] = { fajr: 20, isha: 18 };
+
+    const kelurahanSelect = document.getElementById('kelurahanSelect');
+    const dateInput = document.getElementById('dateInput');
+    const methodSelect = document.getElementById('methodSelect');
+    const ihtiyatSelect = document.getElementById('ihtiyatSelect');
+    const formatSelect = document.getElementById('formatSelect');
+
+    // Set default date input to today
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+    const prayerDefinitions = [
+      { key: 'imsak', label: 'Imsak', sub: '10m before Subuh' },
+      { key: 'fajr', label: 'Subuh', sub: 'Fajr' },
+      { key: 'sunrise', label: 'Terbit', sub: 'Sunrise' },
+      { key: 'dhuhr', label: 'Dzuhur', sub: 'Dhuhr' },
+      { key: 'asr', label: 'Ashar', sub: 'Asr' },
+      { key: 'maghrib', label: 'Maghrib', sub: 'Sunset Prayer' },
+      { key: 'isha', label: 'Isya', sub: 'Isha' },
+      { key: 'midnight', label: 'Tengah Malam', sub: 'Islamic Midnight' }
+    ];
+
+    function subtractMinutes(timeStr24, minsToSubtract, fmt) {
+      const match = /^(\d{1,2}):(\d{2})/.exec(timeStr24);
+      if (!match) return '--:--';
+      let totalMinutes = parseInt(match[1], 10) * 60 + parseInt(match[2], 10) - minsToSubtract;
+      if (totalMinutes < 0) totalMinutes += 24 * 60;
+      const h24 = Math.floor(totalMinutes / 60) % 24;
+      const m = String(totalMinutes % 60).padStart(2, '0');
+      if (fmt === '12h') {
+        const suffix = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 || 12;
+        return `${h12}:${m} ${suffix}`;
+      }
+      return `${String(h24).padStart(2, '0')}:${m}`;
+    }
+
+    function configurePrayTime(formatOverride) {
+      const [lat, lng] = kelurahanSelect.value.split(',').map(Number);
+      const method = methodSelect.value;
+      const useIhtiyat = ihtiyatSelect.value === 'kemenag';
+      const fmt = formatOverride || formatSelect.value;
+
+      praytime
+        .method(method)
+        .location([lat, lng])
+        .timezone('Asia/Jakarta')
+        .format(fmt)
+        .round('nearest');
+
+      if (useIhtiyat) {
+        praytime.tune({
+          fajr: 2,
+          sunrise: -2,
+          dhuhr: 2,
+          asr: 2,
+          maghrib: 2,
+          isha: 2
+        });
+      } else {
+        praytime.tune({
+          fajr: 0,
+          sunrise: 0,
+          dhuhr: 0,
+          asr: 0,
+          maghrib: 0,
+          isha: 0
+        });
+      }
+
+      return { lat, lng, method, useIhtiyat, fmt };
+    }
+
+    function parseSelectedDate() {
+      const [y, m, d] = dateInput.value.split('-').map(Number);
+      return [y, m, d];
+    }
+
+    function renderSchedule() {
+      const [y, m, d] = parseSelectedDate();
+
+      // Get 24h times first for accurate Imsak & next-prayer calculation
+      configurePrayTime('24h');
+      const times24 = praytime.getTimes([y, m, d]);
+
+      // Get formatted times for display
+      const { lat, lng, method, useIhtiyat, fmt } = configurePrayTime();
+      const times = praytime.getTimes([y, m, d]);
+      const displayTimes = {
+        ...times,
+        imsak: subtractMinutes(times24.fajr, 10, fmt)
+      };
+
+      const kelurahanText = kelurahanSelect.options[kelurahanSelect.selectedIndex].text.split(' (')[0];
+      document.getElementById('coordSummary').textContent =
+        `Kel. ${kelurahanText}, Kec. Duren Sawit, Jakarta Timur (${lat}°, ${lng}°) • Asia/Jakarta (WIB / UTC+7)`;
+
+      document.getElementById('methodSummary').textContent =
+        methodSelect.options[methodSelect.selectedIndex].text;
+      document.getElementById('tuneSummary').textContent =
+        useIhtiyat
+          ? 'Ihtiyat: +2 min (Terbit -2 min) • Asr: Standard'
+          : 'Ihtiyat: 0 min (Raw Astronomical) • Asr: Standard';
+
+      // Determine next upcoming prayer based on current Jakarta time
+      const jakartaNow = new Date();
+      const nowMins = jakartaNow.getHours() * 60 + jakartaNow.getMinutes();
+      const mainPrayers = [
+        { key: 'fajr', label: 'Subuh (Fajr)', time: times24.fajr },
+        { key: 'sunrise', label: 'Terbit (Sunrise)', time: times24.sunrise },
+        { key: 'dhuhr', label: 'Dzuhur (Dhuhr)', time: times24.dhuhr },
+        { key: 'asr', label: 'Ashar (Asr)', time: times24.asr },
+        { key: 'maghrib', label: 'Maghrib', time: times24.maghrib },
+        { key: 'isha', label: 'Isya (Isha)', time: times24.isha }
+      ];
+
+      let nextPrayer = null;
+      for (const p of mainPrayers) {
+        const [ph, pm] = p.time.split(':').map(Number);
+        const pMins = ph * 60 + pm;
+        if (pMins > nowMins) {
+          nextPrayer = { ...p, diffMins: pMins - nowMins };
+          break;
+        }
+      }
+      if (!nextPrayer) {
+        const [fh, fm] = times24.fajr.split(':').map(Number);
+        nextPrayer = {
+          key: 'fajr',
+          label: 'Subuh (Fajr)',
+          time: times24.fajr,
+          diffMins: (24 * 60 - nowMins) + (fh * 60 + fm)
+        };
+      }
+
+      document.getElementById('nextPrayerName').textContent = `${nextPrayer.label} — ${displayTimes[nextPrayer.key]}`;
+      const hrs = Math.floor(nextPrayer.diffMins / 60);
+      const mins = nextPrayer.diffMins % 60;
+      document.getElementById('nextPrayerCountdown').textContent =
+        `In ${hrs > 0 ? hrs + 'h ' : ''}${mins}m (Kel. ${kelurahanText})`;
+
+      // Render prayer cards
+      const grid = document.getElementById('prayerGrid');
+      grid.innerHTML = prayerDefinitions.map(item => {
+        const isActive = item.key === nextPrayer.key;
+        return `
+          <div class="prayer-card ${isActive ? 'active' : ''}">
+            <div class="prayer-name">${item.label}</div>
+            <div class="prayer-time">${displayTimes[item.key]}</div>
+            <div class="prayer-sub">${item.sub}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Render live code preview
+      const tuneCode = useIhtiyat
+        ? `\n  .tune({ fajr: 2, sunrise: -2, dhuhr: 2, asr: 2, maghrib: 2, isha: 2 })`
+        : '';
+      document.getElementById('codePreview').textContent =
+`const praytime = new PrayTime();
+praytime.methods['Kemenag'] = { fajr: 20, isha: 18, maghrib: '0 min', dhuhr: '0 min' };
+
+const times = praytime
+  .method('${method}')
+  .location([${lat}, ${lng}]) // ${kelurahanText}, Duren Sawit, Jakarta Timur
+  .timezone('Asia/Jakarta')${tuneCode}
+  .format('${fmt}')
+  .getTimes([${y}, ${m}, ${d}]);
+
+// Output:
+${JSON.stringify(times, null, 2)}`;
+
+      // Render monthly table
+      renderMonthlyTable(y, m, d, kelurahanText);
+    }
+
+    function renderMonthlyTable(year, month, selectedDay, kelurahanText) {
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      document.getElementById('monthlyTitle').textContent =
+        `Monthly Timetable — ${monthNames[month - 1]} ${year} (${kelurahanText}, Duren Sawit)`;
+
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const rows = [];
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        configurePrayTime('24h');
+        const t24 = praytime.getTimes([year, month, day]);
+
+        const { fmt } = configurePrayTime();
+        const t = praytime.getTimes([year, month, day]);
+        const imsak = subtractMinutes(t24.fajr, 10, fmt);
+        const isSelected = day === selectedDay;
+
+        rows.push(`
+          <tr class="${isSelected ? 'today-row' : ''}">
+            <td>${String(day).padStart(2, '0')} ${monthNames[month - 1].slice(0, 3)}</td>
+            <td>${imsak}</td>
+            <td>${t.fajr}</td>
+            <td>${t.sunrise}</td>
+            <td>${t.dhuhr}</td>
+            <td>${t.asr}</td>
+            <td>${t.maghrib}</td>
+            <td>${t.isha}</td>
+          </tr>
+        `);
+      }
+      document.getElementById('monthlyBody').innerHTML = rows.join('');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      document.getElementById('dateDisplay').textContent = now.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    [kelurahanSelect, dateInput, methodSelect, ihtiyatSelect, formatSelect].forEach(el => {
+      el.addEventListener('change', renderSchedule);
+    });
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderSchedule();
+  </script>
+</body>
+</html>
