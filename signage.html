@@ -1380,6 +1380,14 @@
     import * as THREE from 'three';
     import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 
+    // Performance profiles for low-power signage hardware (Intel HD 530 class).
+    // Default = optimized. Add ?quality=high to restore the original full-quality
+    // settings, and ?fps=1 to show a live FPS meter for on-site verification.
+    const urlParams = new URLSearchParams(location.search);
+    const HIGH_QUALITY = urlParams.get('quality') === 'high';
+    const DPR_CAP = HIGH_QUALITY ? 2 : 1;
+    const SHOW_FPS = urlParams.get('fps') === '1';
+
     // =========================================================================
     // 1. THREE.JS 3D MOSQUE PAVILION SCENE & CAMERA CHOREOGRAPHY
     // =========================================================================
@@ -1399,17 +1407,33 @@
 
     // Hardware-safe WebGLRenderer (integrated GPU friendly for 24/7 signage)
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: HIGH_QUALITY,
       powerPreference: 'default',
       alpha: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Pavilion geometry is static and the sun only moves on prayer-window
+    // changes, so the shadow map does not need a full re-render every frame.
+    renderer.shadowMap.autoUpdate = HIGH_QUALITY;
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     webglContainer.appendChild(renderer.domElement);
+
+    // Optional on-screen FPS meter: signage.html?fps=1
+    const fpsEl = SHOW_FPS ? document.createElement('div') : null;
+    if (fpsEl) {
+      fpsEl.id = 'perfFpsMeter';
+      fpsEl.style.cssText =
+        'position:fixed;top:10px;left:10px;z-index:9999;padding:4px 8px;border-radius:6px;' +
+        'background:rgba(0,0,0,.65);color:#34d399;font:12px/1.4 monospace;pointer-events:none;';
+      document.body.appendChild(fpsEl);
+    }
+    let fpsFrames = 0;
+    let fpsElapsed = 0;
 
     const cssRenderer = new CSS3DRenderer();
     cssRenderer.setSize(window.innerWidth, window.innerHeight);
@@ -2234,7 +2258,7 @@
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
       renderer.setSize(window.innerWidth, window.innerHeight);
       cssRenderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -2263,9 +2287,21 @@
 
     function animate(nowMs) {
       requestAnimationFrame(animate);
-      const dt = Math.min((nowMs - lastFrameTime) / 1000, 0.05);
+      const rawDt = (nowMs - lastFrameTime) / 1000;
+      const dt = Math.min(rawDt, 0.05);
       lastFrameTime = nowMs;
       const tSec = nowMs * 0.001;
+
+      if (fpsEl) {
+        fpsFrames++;
+        fpsElapsed += rawDt;
+        if (fpsElapsed >= 1) {
+          fpsEl.textContent =
+            `${Math.round(fpsFrames / fpsElapsed)} FPS · ${renderer.domElement.width}x${renderer.domElement.height}`;
+          fpsFrames = 0;
+          fpsElapsed = 0;
+        }
+      }
 
       // 1. Camera choreography interpolation + subtle calm idle parallax
       if (camState.elapsed < camState.duration) {
@@ -2301,7 +2337,10 @@
         const facingCam = panel.normal.dot(scratchToPanel) < -0.12;
         const show = inFront && facingCam;
         panel.obj.visible = show;
-        panel.el.style.visibility = show ? 'visible' : 'hidden';
+        const visibility = show ? 'visible' : 'hidden';
+        if (panel.el.style.visibility !== visibility) {
+          panel.el.style.visibility = visibility;
+        }
       }
 
       // 3. Prayer-window sky & zone-aware lighting transitions
@@ -2325,6 +2364,10 @@
       dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, theme.dirInt * dimFactor, lerpRate);
       scratchTargetDirPos.set(theme.dirPos[0], theme.dirPos[1], theme.dirPos[2]);
       dirLight.position.lerp(scratchTargetDirPos, lerpRate * 0.6);
+      // Refresh the static shadow map only while the prayer-window sun moves.
+      if (!HIGH_QUALITY && dirLight.position.distanceToSquared(scratchTargetDirPos) > 0.0004) {
+        renderer.shadowMap.needsUpdate = true;
+      }
 
       // Zone point light choreography
       const targetALight = currentZone === 'main' ? 18 : 8;
@@ -2383,6 +2426,8 @@
       renderer.render(scene, camera);
       cssRenderer.render(cssScene, camera);
     }
+    // Populate the static shadow map on the very first frame.
+    renderer.shadowMap.needsUpdate = true;
     requestAnimationFrame(animate);
 
     // =========================================================================
