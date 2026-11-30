@@ -127,3 +127,9 @@ roughly 47 to 57–60 at a 1920×1080 internal canvas.
   `Exec=env SIGNAGE_BROWSER=firefox /home/anggitpy/signage/start.sh`.
 - **Screen still sleeps** — re-run `./install-ubuntu-kiosk.sh` and check
   `gsettings get org.gnome.desktop.session idle-delay` (should be `0`).
+- **"The login keyring did not get unlocked"** — auto-login has no password to
+  unlock the GNOME keyring. The kiosk launcher already passes Chrome
+  `--password-store=basic`, so the signage browser should not trigger it. If
+  another app still asks, open **Passwords and Keys**, right-click **login**,
+  choose **Change Password**, enter your account password once, then leave the
+  new password blank and confirm "Store password unencrypted".

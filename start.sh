@@ -78,6 +78,7 @@ launch_browser() {
     --disable-infobars
     --autoplay-policy=no-user-gesture-required
     --user-data-dir="$PROFILE"
+    --password-store=basic
   )
   if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
     FLAGS+=(--ozone-platform=wayland)
